@@ -258,6 +258,27 @@ namespace Bulldozer.CSV
             var newFinancialTransactionImports = financialTransactionImports.Where( a => !existingImportedTransactionsHash.Contains( a.FinancialTransactionForeignKey ) ).ToList();
             var existingFinancialTransactionImports = financialTransactionImports.Where( a => existingImportedTransactionsHash.Contains( a.FinancialTransactionForeignKey ) ).ToList();
 
+            // A transaction whose details point at an account that was not imported would be inserted without
+            // its details, and a later run would then skip it as already imported. Hold the whole transaction
+            // back instead, so it loads once the account exists.
+            var transactionsWithMissingAccounts = newFinancialTransactionImports
+                .Where( t => t.FinancialTransactionDetailImports.Any( d => !accountIdLookup.ContainsKey( d.FinancialAccountForeignKey ) ) )
+                .ToList();
+            if ( transactionsWithMissingAccounts.Any() )
+            {
+                var missingAccountErrors = string.Empty;
+                foreach ( var transactionImport in transactionsWithMissingAccounts )
+                {
+                    var missingAccounts = transactionImport.FinancialTransactionDetailImports
+                        .Where( d => !accountIdLookup.ContainsKey( d.FinancialAccountForeignKey ) )
+                        .Select( d => d.FinancialAccountForeignKey )
+                        .Distinct();
+                    missingAccountErrors += $"{DateTime.Now},FinancialTransaction,\"FinancialAccount(s) {string.Join( ", ", missingAccounts )} not found for FinancialTransaction {transactionImport.FinancialTransactionForeignKey}. The transaction was skipped.\"\r\n";
+                }
+                LogException( null, missingAccountErrors, hasMultipleErrors: true );
+                newFinancialTransactionImports = newFinancialTransactionImports.Except( transactionsWithMissingAccounts ).ToList();
+            }
+
             var importDateTime = RockDateTime.Now;
 
             // Insert FinancialPaymentDetail for all the transactions first

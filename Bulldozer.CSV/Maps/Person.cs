@@ -636,9 +636,9 @@ namespace Bulldozer.CSV
             var personAttributeValues = this.PersonAttributeValueCsvList.DistinctBy( av => new { av.AttributeKey, av.PersonId } ).ToList();  // Protect against duplicates in import data
 
             var attributeDefinedValuesDict = GetAttributeDefinedValuesDictionary( rockContext, PersonEntityTypeId );
-            var attributeValueLookup = GetAttributeValueLookup( rockContext, PersonEntityTypeId );
+            var attributeValueLookup = new HashSet<Tuple<int, int>>( GetAttributeValueLookup( rockContext, PersonEntityTypeId ) );
 
-            foreach ( var attributeValueCsv in this.PersonAttributeValueCsvList )
+            foreach ( var attributeValueCsv in personAttributeValues )
             {
                 var person = this.PersonDict.GetValueOrNull( string.Format( "{0}^{1}", ImportInstanceFKPrefix, attributeValueCsv.PersonId ) );
                 if ( person == null )
@@ -654,7 +654,7 @@ namespace Bulldozer.CSV
                     continue;
                 }
 
-                if ( attributeValueLookup.Any( l => l.Item1 == attribute.Id && l.Item2 == person.Id ) )
+                if ( attributeValueLookup.Contains( new Tuple<int, int>( attribute.Id, person.Id ) ) )
                 {
                     personAVErrors += $"{DateTime.Now}, PersonAttributeValue, AttributeValue for AttributeKey {attributeValueCsv.AttributeKey} and PersonId {attributeValueCsv.PersonId} already exists. AttributeValueId {attributeValueCsv.AttributeValueId} was skipped.\r\n";
                     continue;
@@ -710,6 +710,15 @@ namespace Bulldozer.CSV
                 personPhoneImports.Add( newPersonPhone );
             }
 
+            // Skip numbers already in Rock (a re-run or delta load) and repeats within the file
+            var existingPhoneKeys = GetExistingPhoneKeys();
+            var phonesBeforeFilter = personPhoneImports.Count;
+            personPhoneImports = personPhoneImports.Where( p => existingPhoneKeys.Add( p ) ).ToList();
+            if ( phonesBeforeFilter > personPhoneImports.Count )
+            {
+                this.ReportProgress( 0, $"{phonesBeforeFilter - personPhoneImports.Count} Person Phone numbers already exist and will be skipped." );
+            }
+
             this.ReportProgress( 0, string.Format( "Begin processing {0} Person Phone Records...", personPhoneImports.Count ) );
 
             // Slice data into chunks and process
@@ -758,6 +767,81 @@ namespace Bulldozer.CSV
 
             rockContext.BulkInsert( phoneNumbersToInsert );
             return phoneImports.Count;
+        }
+
+        /// <summary>
+        /// Tracks the phone numbers already held by imported people and businesses, so a
+        /// re-run does not add the same number again. Rock has no unique index on PhoneNumber.
+        /// </summary>
+        private class ExistingPhoneKeys
+        {
+            private readonly HashSet<string> _numberKeys = new HashSet<string>();
+            private readonly HashSet<string> _foreignKeys = new HashSet<string>();
+            private readonly string _foreignKeyPrefix;
+
+            public ExistingPhoneKeys( string foreignKeyPrefix )
+            {
+                _foreignKeyPrefix = foreignKeyPrefix;
+            }
+
+            private static string NumberKey( int personId, int? numberTypeValueId, string number )
+            {
+                return $"{personId}|{numberTypeValueId}|{PhoneNumber.CleanNumber( number )}";
+            }
+
+            /// <summary>
+            /// Records an existing phone number.
+            /// </summary>
+            public void AddExisting( int personId, int? numberTypeValueId, string number, string foreignKey )
+            {
+                _numberKeys.Add( NumberKey( personId, numberTypeValueId, number ) );
+                if ( foreignKey.IsNotNullOrWhiteSpace() && foreignKey != _foreignKeyPrefix + "_" )
+                {
+                    _foreignKeys.Add( foreignKey );
+                }
+            }
+
+            /// <summary>
+            /// Returns false if the phone already exists, matched on its PhoneId or on person, type and number;
+            /// otherwise records it and returns true.
+            /// </summary>
+            public bool Add( PhoneNumberImport phoneImport )
+            {
+                var foreignKey = phoneImport.PhoneId.IsNotNullOrWhiteSpace() ? _foreignKeyPrefix + "_" + phoneImport.PhoneId : null;
+                var numberKey = NumberKey( phoneImport.PersonId, phoneImport.NumberTypeValueId, phoneImport.Number );
+                if ( ( foreignKey != null && _foreignKeys.Contains( foreignKey ) ) || _numberKeys.Contains( numberKey ) )
+                {
+                    return false;
+                }
+
+                _numberKeys.Add( numberKey );
+                if ( foreignKey != null )
+                {
+                    _foreignKeys.Add( foreignKey );
+                }
+                return true;
+            }
+        }
+
+        /// <summary>
+        /// Loads the phone numbers already held by people and businesses from this import instance.
+        /// </summary>
+        private ExistingPhoneKeys GetExistingPhoneKeys( RockContext rockContext = null )
+        {
+            rockContext = rockContext ?? new RockContext();
+            var existingPhoneKeys = new ExistingPhoneKeys( this.ImportInstanceFKPrefix );
+            var personForeignKeyPrefix = this.ImportInstanceFKPrefix + "^";
+            var existingPhones = new PhoneNumberService( rockContext ).Queryable().AsNoTracking()
+                .Where( p => p.Person.ForeignKey != null && p.Person.ForeignKey.StartsWith( personForeignKeyPrefix ) )
+                .Select( p => new { p.PersonId, p.NumberTypeValueId, p.Number, p.ForeignKey } )
+                .ToList();
+
+            foreach ( var phone in existingPhones )
+            {
+                existingPhoneKeys.AddExisting( phone.PersonId, phone.NumberTypeValueId, phone.Number, phone.ForeignKey );
+            }
+
+            return existingPhoneKeys;
         }
 
         private int ImportPersonSearchKeys()
@@ -874,7 +958,17 @@ namespace Bulldozer.CSV
         private int LoadPersonPreviousName( CSVInstance csvData )
         {
             var lookupContext = new RockContext();
-            var importedPersonPreviousNames = new PersonPreviousNameService( lookupContext ).Queryable().Count( p => p.ForeignKey != null && p.ForeignKey.StartsWith( ImportInstanceFKPrefix + "^" ) );
+            var foreignKeyPrefix = ImportInstanceFKPrefix + "^";
+            var importedPersonPreviousNames = new PersonPreviousNameService( lookupContext ).Queryable().Count( p => p.ForeignKey != null && p.ForeignKey.StartsWith( foreignKeyPrefix ) );
+
+            // Names already in Rock, so a re-run does not add them again: by foreign key where the file
+            // gave an Id, and by person and name for every row.
+            var existingPreviousNames = new PersonPreviousNameService( lookupContext ).Queryable().AsNoTracking()
+                .Select( p => new { p.PersonAlias.PersonId, p.LastName, p.ForeignKey } )
+                .ToList();
+            var existingNameKeys = new HashSet<string>( existingPreviousNames.Select( p => $"{p.PersonId}|{p.LastName}" ), StringComparer.OrdinalIgnoreCase );
+            var existingForeignKeys = new HashSet<string>( existingPreviousNames.Where( p => p.ForeignKey != null && p.ForeignKey.StartsWith( foreignKeyPrefix ) && p.ForeignKey != foreignKeyPrefix ).Select( p => p.ForeignKey ) );
+            var skippedPreviousNames = 0;
 
             var personPreviousNames = new List<PersonPreviousName>();
 
@@ -891,15 +985,25 @@ namespace Bulldozer.CSV
 
                 var personAliasKey = previousPersonId;
                 var previousNamePersonKeys = GetPersonKeys( personAliasKey );
-                if ( previousNamePersonKeys != null )
+                if ( previousNamePersonKeys != null && previousPersonName.IsNotNullOrWhiteSpace() )
                 {
                     var previousPersonAliasId = previousNamePersonKeys.PersonAliasId;
+                    var previousNameForeignKey = $"{foreignKeyPrefix}{previousPersonNameId}";
+                    var nameKey = $"{previousNamePersonKeys.PersonId}|{previousPersonName.Trim()}";
 
-                    var previousName = AddPersonPreviousName( lookupContext, previousPersonName, previousPersonAliasId, $"{this.ImportInstanceFKPrefix}^{previousPersonNameId}", false );
-
-                    if ( previousName.Id == 0 )
+                    if ( ( previousPersonNameId.IsNotNullOrWhiteSpace() && existingForeignKeys.Contains( previousNameForeignKey ) ) || existingNameKeys.Contains( nameKey ) )
                     {
+                        skippedPreviousNames++;
+                    }
+                    else
+                    {
+                        var previousName = AddPersonPreviousName( lookupContext, previousPersonName.Trim(), previousPersonAliasId, previousNameForeignKey, false );
                         personPreviousNames.Add( previousName );
+                        existingNameKeys.Add( nameKey );
+                        if ( previousPersonNameId.IsNotNullOrWhiteSpace() )
+                        {
+                            existingForeignKeys.Add( previousNameForeignKey );
+                        }
                     }
                 }
 
@@ -920,6 +1024,11 @@ namespace Bulldozer.CSV
             if ( personPreviousNames.Any() )
             {
                 SavePersonPreviousNames( personPreviousNames );
+            }
+
+            if ( skippedPreviousNames > 0 )
+            {
+                ReportProgress( 0, string.Format( "{0:N0} person previous names already exist and were skipped.", skippedPreviousNames ) );
             }
 
             ReportProgress( 100, string.Format( "Finished person previous name import: {0:N0} previous names processed.", completedItems ) );

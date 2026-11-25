@@ -559,6 +559,15 @@ namespace Bulldozer.CSV
                 businessPhoneImports.Add( newBusinessPhone );
             }
 
+            // Skip numbers already in Rock (a re-run or delta load) and repeats within the file
+            var existingPhoneKeys = GetExistingPhoneKeys();
+            var phonesBeforeFilter = businessPhoneImports.Count;
+            businessPhoneImports = businessPhoneImports.Where( p => existingPhoneKeys.Add( p ) ).ToList();
+            if ( phonesBeforeFilter > businessPhoneImports.Count )
+            {
+                this.ReportProgress( 0, $"{phonesBeforeFilter - businessPhoneImports.Count} Business Phone numbers already exist and will be skipped." );
+            }
+
             this.ReportProgress( 0, string.Format( "Begin processing {0} Business Phone Records...", businessPhoneImports.Count ) );
 
             // Slice data into chunks and process
