@@ -906,7 +906,7 @@ namespace Bulldozer.CSV
                             {
                                 creditCardTypeId = creditCardTypes.Where( c => c.Value.StartsWith( creditCardType, StringComparison.OrdinalIgnoreCase )
                                         || ( !string.IsNullOrWhiteSpace( c.Description ) && c.Description.StartsWith( creditCardType, StringComparison.OrdinalIgnoreCase ) ) )
-                                    .Select( c => c.Id ).FirstOrDefault();
+                                    .Select( c => ( int? ) c.Id ).FirstOrDefault();
                             }
                         }
 
@@ -996,11 +996,15 @@ namespace Bulldozer.CSV
                     currentTransaction.ScheduledTransactionDetails.Add( transactionDetail );
                 }
 
+                // Each csv row is one account of a scheduled transaction, so add the transaction itself only once.
                 if ( currentTransaction.Id <= 0 )
                 {
-                    newTransactionList.Add( currentTransaction );
+                    if ( !newTransactionList.Contains( currentTransaction ) )
+                    {
+                        newTransactionList.Add( currentTransaction );
+                    }
                 }
-                else
+                else if ( !updatedTransactionList.Contains( currentTransaction ) )
                 {
                     updatedTransactionList.Add( currentTransaction );
                 }
@@ -1058,7 +1062,10 @@ namespace Bulldozer.CSV
 
             if ( newTransactions.Any() )
             {
-                rockContext.BulkInsert( newTransactions );
+                // Saved through EF rather than BulkInsert, which writes only the FinancialScheduledTransaction rows and would
+                // drop each schedule's account details and payment detail.
+                new FinancialScheduledTransactionService( rockContext ).AddRange( newTransactions );
+                rockContext.SaveChanges( DisableAuditing );
             }
         }
 
@@ -1253,6 +1260,12 @@ namespace Bulldozer.CSV
                 LoadPersonKeys( rockContext );
             }
             var importedDateTime = RockDateTime.Now;
+
+            var invalidStatusBatches = batches.Where( b => b.Status.IsNotNullOrWhiteSpace() && !b.IsValidStatus ).ToList();
+            if ( invalidStatusBatches.Any() )
+            {
+                LogException( "FinancialBatch", $"The following Financial Batches had an unexpected Status and were imported as {BatchStatus.Pending}: {string.Join( ", ", invalidStatusBatches.Select( b => $"{b.Id} ({b.Status})" ) )}" );
+            }
 
             foreach ( var batch in batches )
             {

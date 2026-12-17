@@ -174,7 +174,6 @@ namespace Bulldozer.CSV
             ReportProgress( 0, "Preparing Note data for import..." );
 
             var rockContext = new RockContext();
-            var noteImportList = new List<NoteImport>();
             var noteTypeService = new NoteTypeService( rockContext );
             var notesProcessed = 0;
 
@@ -245,6 +244,9 @@ namespace Bulldozer.CSV
                             .ToDictionary( k => k.Name, v => v.Id, StringComparer.OrdinalIgnoreCase );
                     }
 
+                    // Start a new list for each entity type. Reusing one list re-processed the previous entity type's notes
+                    // against this entity type, inserting duplicate notes attached to the wrong entity.
+                    var noteImportList = new List<NoteImport>();
                     foreach ( var entityNoteCsv in entityNotes )
                     {
                         var newNoteImport = new NoteImport
@@ -291,7 +293,7 @@ namespace Bulldozer.CSV
                 }
                 else
                 {
-                    LogException( $"{entityType.FriendlyName}Note", $"An unexpected Note Entity Type has been encountered. Notes with EntityTypeName of {entityTypeName} have been skipped." );
+                    LogException( "EntityNote", $"An unexpected Note Entity Type has been encountered. Notes with EntityTypeName of {entityTypeName} have been skipped." );
                 }
             }
             return notesProcessed;
@@ -335,14 +337,22 @@ namespace Bulldozer.CSV
             var newNoteImports = noteImports.Where( a => !importedNotesFKs.ContainsKey( a.NoteForeignKey ) ).ToList();
 
             var importDateTime = RockDateTime.Now;
+            var errors = string.Empty;
 
             foreach ( var noteImport in newNoteImports )
             {
+                var entityId = entityIdLookup.GetValueOrNull( noteImport.EntityForeignKey );
+                if ( !entityId.HasValue )
+                {
+                    errors += $"{DateTime.Now},{entityTypeCache.FriendlyName}Note,\"Invalid EntityId ({noteImport.EntityForeignKey.Replace( ImportInstanceFKPrefix + "^", string.Empty )}) for Note {noteImport.NoteForeignKey.Replace( ImportInstanceFKPrefix + "^", string.Empty )}. The note was not imported.\"\r\n";
+                    continue;
+                }
+
                 var newNote = new Note
                 {
                     ForeignId = noteImport.NoteForeignId,
                     ForeignKey = noteImport.NoteForeignKey,
-                    EntityId = entityIdLookup.GetValueOrNull( noteImport.EntityForeignKey ),
+                    EntityId = entityId,
                     NoteTypeId = noteImport.NoteTypeId,
                     Caption = noteImport.Caption ?? string.Empty,
                     IsAlert = noteImport.IsAlert,
@@ -369,6 +379,11 @@ namespace Bulldozer.CSV
 
             SetNewNoteApprovalStatus( notesToInsert );
             rockContext.BulkInsert( notesToInsert );
+
+            if ( errors.IsNotNullOrWhiteSpace() )
+            {
+                LogException( null, errors, hasMultipleErrors: true );
+            }
 
             return notesToInsert.Count;
         }

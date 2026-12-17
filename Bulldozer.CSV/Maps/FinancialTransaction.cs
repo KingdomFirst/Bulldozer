@@ -24,6 +24,7 @@ using System;
 using System.Collections.Generic;
 using System.Data.Entity;
 using System.Linq;
+using System.Text;
 using static Bulldozer.Utility.Extensions;
 using static Bulldozer.Utility.CachedTypes;
 
@@ -43,7 +44,8 @@ namespace Bulldozer.CSV
             ReportProgress( 0, "Preparing FinancialTransaction data for import..." );
 
             var rockContext = new RockContext();
-            var errors = string.Empty;
+            // A StringBuilder, because errors collect over the whole import and repeated string concatenation is quadratic.
+            var errors = new StringBuilder();
             Dictionary<string, GroupMember> groupMemberLookup = null;
             Dictionary<string, Group> groupLookup = null;
             if ( this.ImportedBatches == null )
@@ -99,6 +101,16 @@ namespace Bulldozer.CSV
             var accountIdLookup = ImportedAccounts.ToDictionary( k => k.Key, v => v.Value.Id );
             var creditCardTypes = DefinedTypeCache.Get( new Guid( Rock.SystemGuid.DefinedType.FINANCIAL_CREDIT_CARD_TYPE ) ).DefinedValues;
 
+            // Look up transaction types by system Guid: the defined value names don't match the enum names (e.g. "Event Registration").
+            var contributionTypeValueId = DefinedValueCache.GetId( Rock.SystemGuid.DefinedValue.TRANSACTION_TYPE_CONTRIBUTION.AsGuid() ).Value;
+            var transactionTypeValueIds = new Dictionary<CSVInstance.TransactionType, int>
+            {
+                { CSVInstance.TransactionType.Contribution, contributionTypeValueId },
+                { CSVInstance.TransactionType.EventRegistration, DefinedValueCache.GetId( Rock.SystemGuid.DefinedValue.TRANSACTION_TYPE_EVENT_REGISTRATION.AsGuid() ) ?? contributionTypeValueId },
+                { CSVInstance.TransactionType.Receipt, DefinedValueCache.GetId( Rock.SystemGuid.DefinedValue.TRANSACTION_TYPE_RECEIPT.AsGuid() ) ?? contributionTypeValueId }
+            };
+            var unknownCurrencyTypeValueId = DefinedValueCache.GetId( Rock.SystemGuid.DefinedValue.CURRENCY_TYPE_UNKNOWN.AsGuid() ).Value;
+
             // Slice data into chunks and process
             var transactionsRemainingToProcess = this.FinancialTransactionCsvList.Count;
             var workingTransactionCsvList = this.FinancialTransactionCsvList.ToList();
@@ -118,7 +130,7 @@ namespace Bulldozer.CSV
                     {
                         if ( !financialTransactionCsv.IsValidTransactionType )
                         {
-                            errors += $"{DateTime.Now.ToString()},FinancialTransaction,\"Unexpected TransactionType ({financialTransactionCsv.TransactionType}) encountered for FinancialTransactionId \"{financialTransactionCsv.Id}\". TransactionType defaulted to \"{financialTransactionCsv.TransactionTypeEnum}\".\"\r\n";
+                            errors.Append( $"{DateTime.Now.ToString()},FinancialTransaction,\"Unexpected TransactionType ({financialTransactionCsv.TransactionType}) encountered for FinancialTransactionId \"{financialTransactionCsv.Id}\". TransactionType defaulted to \"{financialTransactionCsv.TransactionTypeEnum}\".\"\r\n" );
                         }
                         var newFinancialTransactionImport = new FinancialTransactionImport()
                         {
@@ -128,8 +140,10 @@ namespace Bulldozer.CSV
                             Summary = financialTransactionCsv.Summary,
                             TransactionCode = financialTransactionCsv.TransactionCode,
                             TransactionDate = financialTransactionCsv.TransactionDate.ToSQLSafeDate(),
-                            CurrencyTypeValueId = this.CurrencyTypeValues[financialTransactionCsv.CurrencyType].Id,
-                            TransactionTypeValueId = this.TransactionTypeValues[financialTransactionCsv.TransactionTypeEnum.ToString()].Id,
+                            CurrencyTypeValueId = financialTransactionCsv.CurrencyType.IsNotNullOrWhiteSpace()
+                                ? this.CurrencyTypeValues.GetValueOrNull( financialTransactionCsv.CurrencyType )?.Id ?? unknownCurrencyTypeValueId
+                                : unknownCurrencyTypeValueId,
+                            TransactionTypeValueId = transactionTypeValueIds[financialTransactionCsv.TransactionTypeEnum ?? CSVInstance.TransactionType.Contribution],
                             CreatedByPersonForeignKey = $"{ImportInstanceFKPrefix}^{financialTransactionCsv.CreatedByPersonId}",
                             CreatedDateTime = financialTransactionCsv.CreatedDateTime.ToSQLSafeDate(),
                             ModifiedByPersonForeignKey = $"{ImportInstanceFKPrefix}^{financialTransactionCsv.ModifiedByPersonId}",
@@ -185,6 +199,12 @@ namespace Bulldozer.CSV
 
                         foreach ( var transactionDetailCsv in financialTransactionCsv.FinancialTransactionDetails )
                         {
+                            if ( !accountIdLookup.ContainsKey( $"{ImportInstanceFKPrefix}^{transactionDetailCsv.AccountId}" ) )
+                            {
+                                errors.Append( $"{DateTime.Now.ToString()},FinancialTransactionDetail,\"Invalid AccountId ({transactionDetailCsv.AccountId}) for FinancialTransactionDetail {transactionDetailCsv.Id}. The transaction detail was not imported.\"\r\n" );
+                                continue;
+                            }
+
                             var newFinancialTransactionDetail = new FinancialTransactionDetailImport()
                             {
                                 FinancialAccountForeignKey = $"{ImportInstanceFKPrefix}^{transactionDetailCsv.AccountId}",
@@ -206,7 +226,7 @@ namespace Bulldozer.CSV
                                 }
                                 else
                                 {
-                                    errors += $"{DateTime.Now.ToString()},FinancialTransactionDetail,\"Invalid FundraisingGroupMemberId ({transactionDetailCsv.FundraisingGroupMemberId}) for FinancialTransactionDetail {transactionDetailCsv.Id}. The transaction detail will be created, but the connection to the group member will not.\"\r\n";
+                                    errors.Append( $"{DateTime.Now.ToString()},FinancialTransactionDetail,\"Invalid FundraisingGroupMemberId ({transactionDetailCsv.FundraisingGroupMemberId}) for FinancialTransactionDetail {transactionDetailCsv.Id}. The transaction detail will be created, but the connection to the group member will not.\"\r\n" );
                                 }
                             }
                             else if ( transactionDetailCsv.FundraisingGroupId.IsNotNullOrWhiteSpace() )
@@ -219,7 +239,7 @@ namespace Bulldozer.CSV
                                 }
                                 else
                                 {
-                                    errors += $"{DateTime.Now.ToString()},FinancialTransactionDetail,\"Invalid FundraisingGroupId ({transactionDetailCsv.FundraisingGroupId}) for FinancialTransactionDetail {transactionDetailCsv.Id}. The transaction detail will be created, but the connection to the group will not.\"\r\n";
+                                    errors.Append( $"{DateTime.Now.ToString()},FinancialTransactionDetail,\"Invalid FundraisingGroupId ({transactionDetailCsv.FundraisingGroupId}) for FinancialTransactionDetail {transactionDetailCsv.Id}. The transaction detail will be created, but the connection to the group will not.\"\r\n" );
                                 }
                             }
                             newFinancialTransactionImport.FinancialTransactionDetailImports.Add( newFinancialTransactionDetail );
@@ -235,9 +255,9 @@ namespace Bulldozer.CSV
                 }
             }
 
-            if ( errors.IsNotNullOrWhiteSpace() )
+            if ( errors.Length > 0 )
             {
-                LogException( null, errors, hasMultipleErrors: true );
+                LogException( null, errors.ToString(), hasMultipleErrors: true );
             }
 
             return completed;

@@ -198,11 +198,18 @@ namespace Bulldozer.CSV
             foreach ( var groupMemberImportObj in groupMemberImportByGroupType )
             {
                 var groupType = groupTypeService.Get( groupMemberImportObj.GroupTypeId );
-                var groupTypeRoleLookup = groupType.Roles.ToDictionary( k => k.Name, v => v.Id );
+
+                // Query the roles directly: roles for this group type may have just been bulk inserted, and role names match case-insensitively.
+                var groupTypeRoleLookup = new GroupTypeRoleService( rockContext ).Queryable().AsNoTracking()
+                    .Where( r => r.GroupTypeId == groupMemberImportObj.GroupTypeId )
+                    .Select( r => new { r.Id, r.Name } )
+                    .ToList()
+                    .GroupBy( r => r.Name, StringComparer.OrdinalIgnoreCase )
+                    .ToDictionary( k => k.Key, v => v.First().Id, StringComparer.OrdinalIgnoreCase );
 
                 foreach ( var groupMemberImport in groupMemberImportObj.GroupMembers )
                 {
-                    var groupRoleId = groupTypeRoleLookup.GetValueOrNull( groupMemberImport.RoleName );
+                    var groupRoleId = groupMemberImport.RoleName.IsNotNullOrWhiteSpace() ? groupTypeRoleLookup.GetValueOrNull( groupMemberImport.RoleName ) : null;
                     if ( !groupRoleId.HasValue || groupRoleId.Value <= 0 )
                     {
                         groupMemberErrors += $"{DateTime.Now}, GroupMember, Group Role {groupMemberImport.RoleName} not found in Group Type. Group Member for Rock GroupId {groupMemberImport.GroupId}, Rock PersonId {groupMemberImport.PersonId} was set to default group type role.\"Member\".\r\n";
@@ -223,7 +230,8 @@ namespace Bulldozer.CSV
                     CreatedDateTime = groupMember.CreatedDate.HasValue ? groupMember.CreatedDate.Value : importedDateTime,
                     ModifiedDateTime = importedDateTime,
                     ForeignKey = groupMember.GroupMemberForeignKey,
-                    GroupMemberStatus = groupMember.GroupMemberStatus
+                    GroupMemberStatus = groupMember.GroupMemberStatus,
+                    InactiveDateTime = groupMember.InactiveDateTime
                 };
                 groupMembersToInsert.Add( newGroupMember );
             }
@@ -295,7 +303,7 @@ namespace Bulldozer.CSV
 
             // Add GroupType Roles if needed
 
-            BulkInsertMemberHistoricalGroupTypeRoles( rockContext, groupMemberHistorical, groupTypeRoleLookup );
+            groupTypeRoleLookup = BulkInsertMemberHistoricalGroupTypeRoles( rockContext, groupMemberHistorical, groupTypeRoleLookup );
 
             var groupMemberHistoricalToInsert = new List<GroupMemberHistorical>();
 
@@ -309,14 +317,27 @@ namespace Bulldozer.CSV
             // populate GroupMemberHistorical records
             foreach ( var groupMemHistImportObj in groupMemHistImportByGroupType )
             {
-                var groupTypeRoleNameLookup = groupTypeRoleLookup.GetValueOrNull( groupMemHistImportObj.GroupTypeId ).ToDictionary( k => k.Name, v => v );
+                var groupTypeRoleNameLookup = ( groupTypeRoleLookup.GetValueOrNull( groupMemHistImportObj.GroupTypeId ) ?? new List<GroupTypeRole>() )
+                    .GroupBy( r => r.Name, StringComparer.OrdinalIgnoreCase )
+                    .ToDictionary( k => k.Key, v => v.First(), StringComparer.OrdinalIgnoreCase );
 
                 foreach ( var groupMemHistImport in groupMemHistImportObj.GroupMemberHistoricals )
                 {
-                    var groupRole = groupTypeRoleNameLookup.GetValueOrNull( groupMemHistImport.Role );
+                    var groupRole = groupMemHistImport.Role.IsNotNullOrWhiteSpace() ? groupTypeRoleNameLookup.GetValueOrNull( groupMemHistImport.Role ) : null;
                     if ( groupRole == null )
                     {
-                        groupRole = groupTypeDefaultRoleDict[groupMemHistImportObj.GroupTypeId];
+                        groupRole = groupTypeDefaultRoleDict.GetValueOrNull( groupMemHistImportObj.GroupTypeId );
+                        if ( groupRole == null )
+                        {
+                            // The group type was not imported, so its default role is not in the imported group type lookup.
+                            var defaultRoleId = GroupTypeCache.Get( groupMemHistImportObj.GroupTypeId )?.DefaultGroupRoleId;
+                            groupRole = groupTypeRoleNameLookup.Values.FirstOrDefault( r => r.Id == defaultRoleId ) ?? groupTypeRoleNameLookup.Values.FirstOrDefault();
+                        }
+                        if ( groupRole == null )
+                        {
+                            groupMHErrors += $"{DateTime.Now}, GroupMemberHistorical, Group Type {groupMemHistImportObj.GroupTypeId} has no roles. GroupMemberHistorical for Rock GroupId {groupMemHistImport.GroupId}, Rock PersonId {groupMemHistImport.PersonId} was skipped.\r\n";
+                            continue;
+                        }
                         groupMHErrors += $"{DateTime.Now}, GroupMember, Group Role {groupMemHistImport.Role} not found in Group Type. Group Member for Rock GroupId {groupMemHistImport.GroupId}, Rock PersonId {groupMemHistImport.PersonId} was set to default group type role {groupRole.Name}.\r\n";
                     }
 
@@ -351,7 +372,11 @@ namespace Bulldozer.CSV
             return groupMemberHistoricalCsvs.Count;
         }
 
-        public void BulkInsertMemberHistoricalGroupTypeRoles( RockContext rockContext, List<GroupMemberHistoricalImport> groupMemberHistoricalImports, Dictionary<int?, List<GroupTypeRole>> groupTypeRoleLookup )
+        /// <summary>
+        /// Creates any roles named in the history that its group type does not have yet, and turns on group history for the group types.
+        /// </summary>
+        /// <returns>The role lookup, reloaded if any roles were created.</returns>
+        public Dictionary<int?, List<GroupTypeRole>> BulkInsertMemberHistoricalGroupTypeRoles( RockContext rockContext, List<GroupMemberHistoricalImport> groupMemberHistoricalImports, Dictionary<int?, List<GroupTypeRole>> groupTypeRoleLookup )
         {
             var importedDateTime = RockDateTime.Now;
             var groupMemHistErrors = string.Empty;
@@ -361,7 +386,7 @@ namespace Bulldozer.CSV
             var importedGroupTypeRoleNames = groupMemberHistoricalImports.GroupBy( a => a.GroupTypeId.Value ).Select( a => new
             {
                 GroupTypeId = a.Key,
-                RoleNames = a.Select( x => x.Role ).Distinct().ToList()
+                RoleNames = a.Select( x => x.Role ).Where( r => r.IsNotNullOrWhiteSpace() ).Distinct( StringComparer.OrdinalIgnoreCase ).ToList()
             } );
 
             // Create any missing roles on the GroupType
@@ -375,7 +400,7 @@ namespace Bulldozer.CSV
                     groupType.EnableGroupHistory = true;
                     groupTypeUpdated = true;
                 }
-                List<GroupTypeRole> existingGroupTypeRoles = groupTypeRoleLookup.GetValueOrNull( importedGroupTypeRoleName.GroupTypeId );
+                List<GroupTypeRole> existingGroupTypeRoles = groupTypeRoleLookup.GetValueOrNull( importedGroupTypeRoleName.GroupTypeId ) ?? new List<GroupTypeRole>();
                 foreach ( var roleName in importedGroupTypeRoleName.RoleNames )
                 {
                     if ( !existingGroupTypeRoles.Any( a => a.Name.Left( 100 ).Equals( roleName, StringComparison.OrdinalIgnoreCase ) ) )
@@ -409,6 +434,7 @@ namespace Bulldozer.CSV
                                                                              .ToDictionary( k => k.Key, v => v.Select( x => x ).ToList() );
             }
 
+            return groupTypeRoleLookup;
         }
     }
 }

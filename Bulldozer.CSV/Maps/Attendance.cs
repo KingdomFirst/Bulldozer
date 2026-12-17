@@ -96,9 +96,19 @@ namespace Bulldozer.CSV
             // Create a lookup dictionary of the existing location foreign keys and location ids
             var locationIdLookup = this.LocationsDict.ToDictionary( k => k.Key, v => v.Value.Id );
 
+            // Root group type for each occurrence's group, kept for the whole import rather than per chunk. Group types come
+            // from the already-loaded group dictionary, so this needs no database lookups for imported groups.
+            var groupTypeIdByGroupId = this.GroupDict.Values.GroupBy( g => g.Id ).ToDictionary( k => k.Key, v => v.First().GroupTypeId );
+            var rootGroupTypeIdLookup = new Dictionary<int, int?>();
+
             // Get all the existing schedule ids that have been imported
+            // Earlier imports gave group weekly schedules the group's ForeignKey, which can match a schedule.csv key, so tolerate duplicates
+            // (preferring the lowest Id, which is the schedule.csv one since schedules import before groups).
             var scheduleIdLookup = new ScheduleService( rockContext ).Queryable().Where( a => a.ForeignKey != null && a.ForeignKey.StartsWith( this.ImportInstanceFKPrefix + "^" ) )
-                .ToDictionary( k => k.ForeignKey, v => v.Id );
+                .Select( s => new { s.ForeignKey, s.Id } )
+                .ToList()
+                .GroupBy( s => s.ForeignKey )
+                .ToDictionary( k => k.Key, v => v.Min( s => s.Id ) );
 
             // Get the primary alias id lookup for each person foreign id
             var personAliasIdLookup = ImportedPeopleKeys.ToDictionary( k => k.Key, v => v.Value.PersonAliasId );
@@ -198,7 +208,7 @@ namespace Bulldozer.CSV
                     // Get the attendance records being imported that are new
                     var newAttendanceImports = attendanceImportListChunk.Where( a => !existingAttendanceForeignKeys.Contains( a.AttendanceForeignKey ) ).ToList();
                     attendanceImportList.AddRange( newAttendanceImports );
-                    CreateAttendanceOccurrences( rockContext, newAttendanceImports, existingOccurrenceGuidLookup, archivedScheduleId );
+                    CreateAttendanceOccurrences( rockContext, newAttendanceImports, existingOccurrenceGuidLookup, archivedScheduleId, groupTypeIdByGroupId, rootGroupTypeIdLookup );
                     attendanceCsvCompleted += csvChunk.Count;
                     attendancesToProcessRemaining -= csvChunk.Count;
                     workingAttendanceCsvList.RemoveRange( 0, csvChunk.Count );
@@ -293,8 +303,10 @@ namespace Bulldozer.CSV
         /// <param name="attendanceImports">The attendance imports.</param>
         /// <param name="existingOccurrenceGuidLookup">Dictionary of foreign keys and guids for existing imported occurrences.</param>
         /// <param name="archivedAttendanceScheduleId">The ScheduleId for the default archived attendance schedule.</param>
+        /// <param name="groupTypeIdByGroupId">The group type identifier of each imported group, by group identifier.</param>
+        /// <param name="rootGroupTypeIdLookup">The root group type identifier found for each group so far, by group identifier. Filled in as groups are found.</param>
         /// <returns></returns>
-        public int CreateAttendanceOccurrences( RockContext rockContext, List<AttendanceImport> attendanceImports, Dictionary<string, Guid> existingOccurrenceGuidLookup, int archivedAttendanceScheduleId )
+        public int CreateAttendanceOccurrences( RockContext rockContext, List<AttendanceImport> attendanceImports, Dictionary<string, Guid> existingOccurrenceGuidLookup, int archivedAttendanceScheduleId, Dictionary<int, int> groupTypeIdByGroupId, Dictionary<int, int?> rootGroupTypeIdLookup )
         {
             var importDateTime = RockDateTime.Now;
 
@@ -313,7 +325,6 @@ namespace Bulldozer.CSV
                 .ToList();
 
             var occurrencesToInsert = new List<AttendanceOccurrence>();
-            var rootGroupTypeIdLookup = new Dictionary<int, int?>();
             foreach ( var attImport in newAttendanceOccurrenceImports )
             {
                 var occurrence = new AttendanceOccurrence
@@ -342,7 +353,9 @@ namespace Bulldozer.CSV
                     var groupId = occurrence.GroupId.Value;
                     if ( !rootGroupTypeIdLookup.TryGetValue( groupId, out var rootGroupTypeId ) )
                     {
-                        rootGroupTypeId = GetRootGroupTypeId( groupId, rockContext );
+                        rootGroupTypeId = groupTypeIdByGroupId.TryGetValue( groupId, out var groupTypeId )
+                            ? GetRootGroupTypeIdForGroupType( groupTypeId )
+                            : GetRootGroupTypeId( groupId, rockContext );
                         rootGroupTypeIdLookup.Add( groupId, rootGroupTypeId );
                     }
 

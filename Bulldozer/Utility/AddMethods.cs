@@ -232,16 +232,111 @@ namespace Bulldozer.Utility
         }
 
         /// <summary>
+        /// Gets the root group type identifier for a group type. Use this instead of <see cref="GetRootGroupTypeId(int, RockContext)"/>
+        /// when the group's type is already known: it reads only the in-memory group type cache, with no group lookup.
+        /// </summary>
+        /// <param name="groupTypeId">The group type identifier.</param>
+        /// <returns>The identifier of the first root group type, or null if none is found.</returns>
+        public static int? GetRootGroupTypeIdForGroupType( int groupTypeId )
+        {
+            var groupType = GroupTypeCache.Get( groupTypeId );
+
+            return groupType == null ? null : GetRootGroupTypes( groupType, new List<int>() ).FirstOrDefault()?.Id;
+        }
+
+        /// <summary>
         /// Sets the Description of nameless locations to their friendly address text, as
         /// Rock's Location save hook does. Call before BulkInsert, which skips save hooks.
         /// </summary>
         /// <param name="locations">The locations about to be inserted.</param>
         public static void SetNamelessLocationDescriptions( IEnumerable<Location> locations )
         {
+            // Location.ToString( true ) renders the country's AddressFormat Lava for every address, after building a
+            // reflection dictionary of the whole location. That adds up over a large address import, so formats that
+            // only output address fields are filled in directly, which gives the same text. Anything else uses Rock.
+            var addressFormats = new Dictionary<string, SimpleAddressFormat>( StringComparer.OrdinalIgnoreCase );
+
             foreach ( var location in locations.Where( l => l.Name.IsNullOrWhiteSpace() ) )
             {
-                location.Description = location.ToString( true );
+                location.Description = GetSimpleFormatDescription( location, addressFormats ) ?? location.ToString( true );
             }
+        }
+
+        /// <summary>
+        /// A country's AddressFormat when it only outputs address fields, so it can be filled in without Lava.
+        /// </summary>
+        private class SimpleAddressFormat
+        {
+            public string Format { get; set; }
+
+            public string CountryDescription { get; set; }
+        }
+
+        private static readonly Regex AddressFormatFieldRegex = new Regex( @"\{\{\s*(\w+)\s*\}\}", RegexOptions.Compiled );
+
+        private static readonly HashSet<string> AddressFormatFields = new HashSet<string> { "Street1", "Street2", "City", "County", "State", "PostalCode", "Country" };
+
+        /// <summary>
+        /// Gets the text Location.ToString( true ) would return for a nameless location whose country has a simple
+        /// AddressFormat, or null when Rock's own rendering must be used (no address, no format, or a format with Lava
+        /// tags, filters or other fields). Mirrors Location.GetFullStreetAddress.
+        /// </summary>
+        private static string GetSimpleFormatDescription( Location location, Dictionary<string, SimpleAddressFormat> addressFormats )
+        {
+            if ( !location.IsMinimumViableAddress() )
+            {
+                return null;
+            }
+
+            var countryKey = location.Country ?? string.Empty;
+            if ( !addressFormats.TryGetValue( countryKey, out var addressFormat ) )
+            {
+                addressFormat = null;
+                var countryValue = DefinedTypeCache.Get( Rock.SystemGuid.DefinedType.LOCATION_COUNTRIES.AsGuid() )?.GetDefinedValueFromValue( location.Country );
+                var format = countryValue?.GetAttributeValue( "AddressFormat" );
+                if ( format.IsNotNullOrWhiteSpace()
+                    && !AddressFormatFieldRegex.Replace( format, string.Empty ).Contains( "{{" )
+                    && !format.Contains( "{%" )
+                    && AddressFormatFieldRegex.Matches( format ).Cast<Match>().All( m => AddressFormatFields.Contains( m.Groups[1].Value ) ) )
+                {
+                    addressFormat = new SimpleAddressFormat { Format = format, CountryDescription = countryValue.Description };
+                }
+
+                addressFormats.Add( countryKey, addressFormat );
+            }
+
+            if ( addressFormat == null )
+            {
+                return null;
+            }
+
+            var result = AddressFormatFieldRegex.Replace( addressFormat.Format, m =>
+            {
+                switch ( m.Groups[1].Value )
+                {
+                    case "Street1": return location.Street1 ?? string.Empty;
+                    case "Street2": return location.Street2 ?? string.Empty;
+                    case "City": return location.City ?? string.Empty;
+                    case "County": return location.County ?? string.Empty;
+                    case "State": return location.State ?? string.Empty;
+                    case "PostalCode": return location.PostalCode ?? string.Empty;
+                    default: return addressFormat.CountryDescription ?? string.Empty;
+                }
+            } );
+
+            // Remove blank lines, as Rock does.
+            while ( result.Contains( Environment.NewLine + Environment.NewLine ) )
+            {
+                result = result.Replace( Environment.NewLine + Environment.NewLine, Environment.NewLine );
+            }
+
+            while ( result.Contains( "\x0A\x0A" ) )
+            {
+                result = result.Replace( "\x0A\x0A", "\x0A" );
+            }
+
+            // An address that formats to nothing falls back to Rock, which then describes the point or area instead.
+            return string.IsNullOrWhiteSpace( result.Replace( ",", string.Empty ) ) ? null : result;
         }
 
         /// <summary>
@@ -2125,7 +2220,8 @@ namespace Bulldozer.Utility
                         ModifiedByPersonAliasId = createdByAliasId,
                         RequestedByPersonAliasId = requestedByAliasId,
                         ForeignKey = foreignKey,
-                        ForeignId = foreignKey.AsType<int?>(),
+                        // The foreign key is "{ImportInstanceFKPrefix}^{id}", so the id is the part after the last '^'.
+                        ForeignId = foreignKey?.Substring( foreignKey.LastIndexOf( '^' ) + 1 ).AsType<int?>(),
                         Answer = answerText
                     };
 

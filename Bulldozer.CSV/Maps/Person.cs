@@ -242,7 +242,8 @@ namespace Bulldozer.CSV
                     CreatedDateTime = personCsv.CreatedDateTime.ToSQLSafeDate(),
                     ModifiedDateTime = personCsv.ModifiedDateTime.ToSQLSafeDate(),
                     Note = personCsv.Note,
-                    GivingIndividually = personCsv.GiveIndividually.HasValue ? personCsv.GiveIndividually.Value : false
+                    // Left null when not provided, so it is set from the family role below (children give individually).
+                    GivingIndividually = personCsv.GiveIndividually
                 };
                 if ( !string.IsNullOrWhiteSpace( personCsv.PreviousPersonIds ) )
                 {

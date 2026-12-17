@@ -158,7 +158,8 @@ namespace Bulldozer.CSV
                         MethodInfo qryMethod = contextService.GetType().GetMethod( "Queryable", new Type[] { } );
                         var entityQry = qryMethod.Invoke( contextService, new object[] { } ) as IQueryable<IEntity>;
                         var entityIdDict = entityQry.Where( e => e.ForeignKey != null && e.ForeignKey.StartsWith( this.ImportInstanceFKPrefix + "^" ) ).ToDictionary( k => k.ForeignKey, v => v );
-                        var attributeDict = attributeLookup.Where( a => a.EntityTypeId == entityTypeId ).ToDictionary( k => k.Key, v => v );
+                        // Keys repeat within an entity type when attributes are qualified, e.g. group attributes per group type.
+                        var attributesByKey = attributeLookup.Where( a => a.EntityTypeId == entityTypeId ).GroupBy( a => a.Key ).ToDictionary( k => k.Key, v => v.ToList() );
                         var attributeDefinedValuesDict = GetAttributeDefinedValuesDictionary( rockContext, entityTypeId.Value );
 
                         foreach ( var attributeValueCsv in entityType.Value )
@@ -170,7 +171,7 @@ namespace Bulldozer.CSV
                                 continue;
                             }
 
-                            var attribute = attributeDict.GetValueOrNull( attributeValueCsv.AttributeKey );
+                            var attribute = GetAttributeForEntity( attributesByKey.GetValueOrNull( attributeValueCsv.AttributeKey ), entity );
                             if ( attribute == null )
                             {
                                 errors += $"{DateTime.Now}, EntityAttributeValue, AttributeKey {attributeValueCsv.AttributeKey} not found. AttributeValue for EntityId {attributeValueCsv.EntityId} of entity type {attributeValueCsv.EntityTypeName} was skipped.\r\n";
@@ -204,6 +205,32 @@ namespace Bulldozer.CSV
                 LogException( null, errors, hasMultipleErrors: true );
             }
             return ImportAttributeValues( entityAVImports );
+        }
+
+        /// <summary>
+        /// Picks the attribute that applies to an entity from those sharing a key: the one whose qualifier matches the entity
+        /// (for example a group attribute whose GroupTypeId is the group's type), otherwise the unqualified one.
+        /// </summary>
+        /// <param name="attributes">The entity type's attributes with the key.</param>
+        /// <param name="entity">The entity the value is for.</param>
+        /// <returns>The attribute, or null if none applies to the entity.</returns>
+        private static Attribute GetAttributeForEntity( List<Attribute> attributes, IEntity entity )
+        {
+            if ( attributes == null )
+            {
+                return null;
+            }
+
+            foreach ( var attribute in attributes.Where( a => a.EntityTypeQualifierColumn.IsNotNullOrWhiteSpace() ) )
+            {
+                var qualifierValue = entity.GetType().GetProperty( attribute.EntityTypeQualifierColumn )?.GetValue( entity )?.ToString();
+                if ( qualifierValue != null && qualifierValue.Equals( attribute.EntityTypeQualifierValue, StringComparison.OrdinalIgnoreCase ) )
+                {
+                    return attribute;
+                }
+            }
+
+            return attributes.FirstOrDefault( a => a.EntityTypeQualifierColumn.IsNullOrWhiteSpace() );
         }
 
         public string GetAttributeValueStringByAttributeType( RockContext rockContext, string value, Attribute attribute, List<Tuple<string, Dictionary<string,string>>> attributeDefinedValuesDict )
@@ -243,8 +270,13 @@ namespace Bulldozer.CSV
                 if ( newValue.IsNullOrWhiteSpace() )
                 {
                     Guid definedValueGuid;
-                    var definedTypeId = attribute.AttributeQualifiers.FirstOrDefault( aq => aq.Key == "definedtype" ).Value.AsInteger();
-                    var attributeDVType = DefinedTypeCache.Get( definedTypeId );
+                    var definedTypeId = attribute.AttributeQualifiers?.FirstOrDefault( aq => aq.Key == "definedtype" )?.Value.AsInteger() ?? 0;
+                    var attributeDVType = definedTypeId > 0 ? DefinedTypeCache.Get( definedTypeId ) : null;
+                    if ( attributeDVType == null )
+                    {
+                        // The attribute has no valid defined type (e.g. an invalid DefinedTypeId in the attribute csv), so there is nothing to map the value to.
+                        return null;
+                    }
 
                     if ( allowMultiple )
                     {
@@ -300,7 +332,7 @@ namespace Bulldozer.CSV
 
                 if ( newValue.IsNullOrWhiteSpace() )
                 {
-                    int definedTypeId = attribute.AttributeQualifiers.FirstOrDefault( aq => aq.Key == "definedtype" ).Value.AsInteger();
+                    int definedTypeId = attribute.AttributeQualifiers?.FirstOrDefault( aq => aq.Key == "definedtype" )?.Value.AsInteger() ?? 0;
                     var attributeValueTypes = DefinedTypeCache.Get( definedTypeId, rockContext );
 
                     var dvRockContext = new RockContext();

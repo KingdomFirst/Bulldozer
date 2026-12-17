@@ -73,7 +73,7 @@ namespace Bulldozer.CSV
                     ModifiedDateTime = importedDateTime,
                     ForeignKey = foreignKey,
                     ForeignId = scheduleCsv.Id.AsIntegerOrNull(),
-                    IsActive = scheduleCsv.IsActive.Value
+                    IsActive = scheduleCsv.IsActive ?? true
                 };
                 if ( scheduleCsv.IsValidMeetingDay )
                 {

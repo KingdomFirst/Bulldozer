@@ -65,7 +65,7 @@ namespace Bulldozer.CSV
                 string rowUserLoginIsConfirmed = row[UserLoginIsConfirmed];
 
                 int? rowLoginId = rowUserLoginId.AsType<int?>();
-                int authenticationTypeId = EntityTypeCache.Get( rowUserLoginAuthenticationType ).Id;
+                int authenticationTypeId = EntityTypeCache.Get( rowUserLoginAuthenticationType )?.Id ?? 0;
 
                 //
                 // Find this person in the database.

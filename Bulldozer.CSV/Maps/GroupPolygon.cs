@@ -84,13 +84,14 @@ namespace Bulldozer.CSV
                         var coords = coordinateString.Split( '|' );
                         if ( coords.Length > 3 )
                         {
-                            var polygon = CreatePolygonLocation( coordinateString, row[GroupCreatedDate], currentGroup.ForeignKey, rowGroupId );
+                            // Use the finished group's own values: this row already belongs to the next group.
+                            var polygon = CreatePolygonLocation( coordinateString, currentGroup.CreatedDateTime.ToString(), currentGroup.ForeignKey, currentGroup.ForeignId );
 
                             if ( polygon != null )
                             {
                                 var geographicArea = new GroupLocation
                                 {
-                                    LocationId = polygon.Id,
+                                    Location = polygon,
                                     IsMailingLocation = true,
                                     IsMappedLocation = true,
                                     GroupLocationTypeValueId = geographicAreaTypeId,
@@ -195,7 +196,7 @@ namespace Bulldozer.CSV
                     {
                         var geographicArea = new GroupLocation
                         {
-                            LocationId = polygon.Id,
+                            Location = polygon,
                             IsMailingLocation = true,
                             IsMappedLocation = true,
                             GroupLocationTypeValueId = geographicAreaTypeId,
@@ -359,7 +360,8 @@ namespace Bulldozer.CSV
         }
 
         /// <summary>
-        /// Creates a new polygon location.
+        /// Creates a new polygon location. It is not saved here: it is attached to its GroupLocation and saved with it in
+        /// SaveGroupLocations, so it gets a real Id (BulkInsert does not return identity values).
         /// </summary>
         /// <param name="coordinateString">String that contains the shapes. Should be formatted as: lat1,long1|lat2,long2|...</param>
         /// <param name="rowGroupCreatedDate">string to use as the CreatedDate.</param>
@@ -368,9 +370,6 @@ namespace Bulldozer.CSV
         /// <returns></returns>
         private static Location CreatePolygonLocation( string coordinateString, string rowGroupCreatedDate, string groupForeignKey, int? rowGroupId )
         {
-            var rockContext = new RockContext();
-            var newPolygonList = new List<Location>();
-
             var polygon = new Location
             {
                 GeoFence = DbGeography.PolygonFromText( Rock.Web.UI.Controls.GeoPicker.ConvertPolyToWellKnownText( coordinateString ), 4326 ),
@@ -382,10 +381,7 @@ namespace Bulldozer.CSV
                 ForeignId = rowGroupId
             };
 
-            newPolygonList.Add( polygon );
-
-            SetNamelessLocationDescriptions( newPolygonList );
-            rockContext.BulkInsert( newPolygonList );
+            SetNamelessLocationDescriptions( new List<Location> { polygon } );
 
             return polygon;
         }
