@@ -384,6 +384,7 @@ namespace Bulldozer.CSV
 
             newPolygonList.Add( polygon );
 
+            SetNamelessLocationDescriptions( newPolygonList );
             rockContext.BulkInsert( newPolygonList );
 
             return polygon;

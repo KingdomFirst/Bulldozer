@@ -206,8 +206,95 @@ namespace Bulldozer.Utility
                 new AttendanceOccurrenceService( rockContext ).Add( occurrence );
                 rockContext.SaveChanges( DisableAuditing );
             }
+            else if ( groupId.HasValue )
+            {
+                // Rock's save hook sets this on SaveChanges, but not on BulkInsert.
+                occurrence.RootGroupTypeId = GetRootGroupTypeId( groupId.Value, rockContext );
+            }
 
             return occurrence;
+        }
+
+        /// <summary>
+        /// Gets the root group type identifier for a group, using the same rules as
+        /// Rock's AttendanceOccurrence save hook. Callers that BulkInsert attendance
+        /// occurrences must set <see cref="AttendanceOccurrence.RootGroupTypeId"/>
+        /// themselves because BulkInsert skips save hooks.
+        /// </summary>
+        /// <param name="groupId">The group identifier.</param>
+        /// <param name="rockContext">The rock context.</param>
+        /// <returns>The identifier of the first root group type, or null if none is found.</returns>
+        public static int? GetRootGroupTypeId( int groupId, RockContext rockContext = null )
+        {
+            var groupType = GroupCache.Get( groupId, rockContext )?.GroupType;
+
+            return groupType == null ? null : GetRootGroupTypes( groupType, new List<int>() ).FirstOrDefault()?.Id;
+        }
+
+        /// <summary>
+        /// Sets the Description of nameless locations to their friendly address text, as
+        /// Rock's Location save hook does. Call before BulkInsert, which skips save hooks.
+        /// </summary>
+        /// <param name="locations">The locations about to be inserted.</param>
+        public static void SetNamelessLocationDescriptions( IEnumerable<Location> locations )
+        {
+            foreach ( var location in locations.Where( l => l.Name.IsNullOrWhiteSpace() ) )
+            {
+                location.Description = location.ToString( true );
+            }
+        }
+
+        /// <summary>
+        /// Sets the approval status of new notes as Rock's Note save hook does: approved
+        /// unless the note type requires approvals. Call before BulkInsert, which skips save hooks.
+        /// </summary>
+        /// <param name="notes">The notes about to be inserted.</param>
+        public static void SetNewNoteApprovalStatus( IEnumerable<Note> notes )
+        {
+            foreach ( var note in notes )
+            {
+                var requiresApprovals = NoteTypeCache.Get( note.NoteTypeId )?.RequiresApprovals ?? false;
+                note.ApprovalStatus = requiresApprovals ? NoteApprovalStatus.PendingApproval : NoteApprovalStatus.Approved;
+            }
+        }
+
+        /// <summary>
+        /// Mirrors Rock's internal GroupTypeCache.GetRootGroupTypes: a group type is a root
+        /// if it has no parents, is its own only parent, or is a check-in template.
+        /// </summary>
+        private static IEnumerable<GroupTypeCache> GetRootGroupTypes( GroupTypeCache groupType, List<int> recursionCheck )
+        {
+            if ( recursionCheck.Contains( groupType.Id ) )
+            {
+                yield break;
+            }
+
+            recursionCheck.Add( groupType.Id );
+
+            var parentGroupTypes = groupType.ParentGroupTypes;
+
+            if ( parentGroupTypes.Count == 0 )
+            {
+                yield return groupType;
+            }
+
+            if ( parentGroupTypes.Count == 1 && parentGroupTypes[0].Id == groupType.Id )
+            {
+                yield return groupType;
+            }
+
+            if ( groupType.GroupTypePurposeValueId.HasValue && groupType.GroupTypePurposeValueId.Value == GroupTypeCheckinTemplateId )
+            {
+                yield return groupType;
+            }
+
+            foreach ( var parentGroupType in parentGroupTypes )
+            {
+                foreach ( var rootGroupType in GetRootGroupTypes( parentGroupType, recursionCheck ) )
+                {
+                    yield return rootGroupType;
+                }
+            }
         }
 
         /// <summary>
@@ -661,7 +748,7 @@ namespace Bulldozer.Utility
                     ModifiedByPersonAliasId = importPersonAliasId
                 };
 
-                rockContext.Categories.Add( category );
+                new CategoryService( rockContext ).Add( category );
                 rockContext.SaveChanges( DisableAuditing );
             }
 

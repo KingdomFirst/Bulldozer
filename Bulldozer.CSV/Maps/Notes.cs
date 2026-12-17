@@ -161,6 +161,7 @@ namespace Bulldozer.CSV
         /// <param name="noteList">The note list.</param>
         private static void SaveNotes( List<Note> noteList )
         {
+            SetNewNoteApprovalStatus( noteList );
             new RockContext().BulkInsert( noteList );
         }
 
@@ -366,6 +367,7 @@ namespace Bulldozer.CSV
                 importedNotesFKs.Add( newNote.ForeignKey, newNote.ForeignKey );
             }
 
+            SetNewNoteApprovalStatus( notesToInsert );
             rockContext.BulkInsert( notesToInsert );
 
             return notesToInsert.Count;

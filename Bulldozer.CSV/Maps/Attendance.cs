@@ -313,6 +313,7 @@ namespace Bulldozer.CSV
                 .ToList();
 
             var occurrencesToInsert = new List<AttendanceOccurrence>();
+            var rootGroupTypeIdLookup = new Dictionary<int, int?>();
             foreach ( var attImport in newAttendanceOccurrenceImports )
             {
                 var occurrence = new AttendanceOccurrence
@@ -333,6 +334,19 @@ namespace Bulldozer.CSV
                 if ( attImport.OccurrenceNotes.IsNotNullOrWhiteSpace() )
                 {
                     occurrence.Notes = attImport.OccurrenceNotes;
+                }
+
+                // BulkInsert skips Rock's save hook, which normally sets RootGroupTypeId.
+                if ( occurrence.GroupId.HasValue )
+                {
+                    var groupId = occurrence.GroupId.Value;
+                    if ( !rootGroupTypeIdLookup.TryGetValue( groupId, out var rootGroupTypeId ) )
+                    {
+                        rootGroupTypeId = GetRootGroupTypeId( groupId, rockContext );
+                        rootGroupTypeIdLookup.Add( groupId, rootGroupTypeId );
+                    }
+
+                    occurrence.RootGroupTypeId = rootGroupTypeId;
                 }
 
                 occurrencesToInsert.Add( occurrence );

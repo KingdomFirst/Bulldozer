@@ -140,7 +140,7 @@ namespace Bulldozer.Example
                 rockContext.WrapTransaction( () =>
                 {
                     // If it's a new model, add it to the database first
-                    rockContext.People.Add( person );
+                    new PersonService( rockContext ).Add( person );
 
                     // Save the data to the database
                     rockContext.SaveChanges( DisableAuditing );
@@ -195,7 +195,7 @@ namespace Bulldozer.Example
             var rockContext = new RockContext();
             rockContext.WrapTransaction( () =>
             {
-                rockContext.People.AddRange( newPersonList );
+                new PersonService( rockContext ).AddRange( newPersonList );
                 rockContext.SaveChanges( DisableAuditing );
             } );
         }

@@ -238,6 +238,7 @@ namespace Bulldozer.CSV
             }
 
             this.ReportProgress( 0, "Begin processing Location records." );
+            SetNamelessLocationDescriptions( locationsToInsert );
             rockContext.BulkInsert( locationsToInsert );
 
             // Get the Location records for the locations that we imported so that we can populate the ParentLocations

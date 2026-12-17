@@ -1076,6 +1076,7 @@ AND [Schedule].[ForeignKey] LIKE '{0}^%'
                     groupLocationLookup.Add( groupLocation.ForeignKey, groupLocation );
                 }
             }
+            Bulldozer.Utility.Extensions.SetNamelessLocationDescriptions( locationsToInsert );
             rockContext.BulkInsert( locationsToInsert );
             return groupAddressImports.Count;
         }
