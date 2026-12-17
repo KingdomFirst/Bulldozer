@@ -1,2 +1,9 @@
 GroupId,AttributeKey,AttributeValue,AttributeValueId
 112,SmallGroupTopic_2_SGT_1,Kids Praise,112_2_LU
+111,GroupStartDate_SGT_1,1/15/2014,111_GSD
+111,Childcare_SGT_1,True,111_CC
+112,Languages_7_SGT_1,"English,Spanish",112_LANG
+112,MaritalPreference_6_SGT_1,Married,112_6_LU
+113,SmallGroupTopic_2_SGT_1,Book of James,113_2_LU
+113,AgeRangePreference_4_SGT_1,30s and 40s,113_4_LU
+113,Notes_SGT_1,Meets in the Garcia home most weeks,113_NOTES

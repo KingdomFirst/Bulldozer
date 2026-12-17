@@ -2,3 +2,7 @@ Key,Name,FieldType,Category,DefinedTypeId,DefinedTypeAllowMultiple,AttributeEnti
 SmallGroupTopic_2_SGT_1,Small Group Topic,Rock.Field.Types.DefinedValueFieldType,,2,False,Group,SGT_1
 MaritalPreference_6_SGT_1,Marital Preference,Rock.Field.Types.DefinedValueFieldType,,6,False,Group,SGT_1
 AgeRangePreference_4_SGT_1,Age Range Preference,Rock.Field.Types.DefinedValueFieldType,,4,False,Group,SGT_1
+GroupStartDate_SGT_1,Group Start Date,Rock.Field.Types.DateFieldType,Group Info,,False,Group,SGT_1
+Childcare_SGT_1,Childcare Provided,Rock.Field.Types.BooleanFieldType,Group Info,,False,Group,SGT_1
+Languages_7_SGT_1,Languages,Rock.Field.Types.DefinedValueFieldType,,7,True,Group,SGT_1
+Notes_SGT_1,Notes,Rock.Field.Types.TextFieldType,Imported Adult Small Groups,,False,Group,

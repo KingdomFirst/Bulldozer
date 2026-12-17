@@ -6,3 +6,6 @@ PersonId,PhoneType,PhoneNumber,IsMessagingEnabled,IsUnlisted,PhoneId,CountryCode
 145,Mobile,864 5719853,1,0,145_282,,
 146,Mobile,864 9381593,0,0,146_282,,
 182,Home,234567890,0,0,182_265,61,
+150,Mobile,8645550150,1,0,150_282,,
+151,Home,864 555 0151,,0,151_265,,
+155,Mobile,(303) 555-0155,1,0,155_282,1,

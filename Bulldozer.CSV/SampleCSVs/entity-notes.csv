@@ -1,2 +1,3 @@
 ﻿Id,NoteType,Caption,IsAlert,IsPrivateNote,NotificationSent,Text,EntityTypeName,EntityId,DateTime,CreatedByPersonId
 4183,Group Member Note,,0,0,0,Visited with Sara Meese and asked to join the group right away.,Rock.Model.GroupMember,112_147,03/25/2021 17:22:20,
+4184,Group Note,Leader change,1,0,0,Allen is stepping in as leader while Sara is away.,Rock.Model.Group,112,04/02/2021 09:00:00,145

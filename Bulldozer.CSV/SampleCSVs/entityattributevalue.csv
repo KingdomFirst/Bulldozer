@@ -4,3 +4,9 @@ Rock.Model.FinancialAccount,1,rocks.kfs.ShelbyFinancials.DebitAccount,11000,1_GL
 Rock.Model.FinancialAccount,1,rocks.kfs.ShelbyFinancials.CreditAccount,21000,1_GLExport_RevenueAccount
 Rock.Model.FinancialAccount,1,rocks.kfs.ShelbyFinancials.Department,100,1_GLExport_RevenueDepartment
 Rock.Model.FinancialAccount,1,rocks.kfs.ShelbyFinancials.Fund,110,1_GLExport_Fund
+Rock.Model.FinancialBatch,1,rocks.kfs.ShelbyFinancials.DateExported,2/8/2016,1_DateExported
+Rock.Model.FinancialAccount,3,rocks.kfs.ShelbyFinancials.Project,Mexico Outreach,3_Project
+Rock.Model.FinancialBatch,1,rocks.kfs.Sample.Reconciled,True,1_Reconciled
+Rock.Model.FinancialTransaction,6,rocks.kfs.Sample.CheckImageUrl,https://images.mychurch.netz/checks/6.png,6_CheckImageUrl
+"Rock.Model.Group",112,rocks.kfs.Sample.MeetingNotes,"<p>Bring a <em>snack</em> to share.</p>",112_MeetingNotes
+Rock.Model.Group,113,rocks.kfs.Sample.Languages,English^Spanish,113_Languages

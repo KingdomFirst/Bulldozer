@@ -2,3 +2,4 @@ Id,Name,Description,Subtitle,CategoryId,IconCssClass,Partition1Id,Partition1Labe
 1,Tithes,,,18,,2_Campus,Campus,Rock.Model.Campus,FALSE,13,Service,Rock.Model.Schedule,FALSE,,,,
 2,Attendance,,,18,,2_Campus,Campus,Rock.Model.Campus,FALSE,13,Service,Rock.Model.Schedule,FALSE,,,,
 3,Group Dinner,,,20,,,,,,,,,,,,,
+4,Small Group Attendance,Weekly attendance at small groups,Per group,18,fa fa-users,2_Campus,Campus,Rock.Model.Campus,TRUE,13,Service,Rock.Model.Schedule,FALSE,14_Group,Group,Rock.Model.Group,FALSE
