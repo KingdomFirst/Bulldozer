@@ -6,3 +6,8 @@ PersonId,Street1,Street2,City,State,PostalCode,Country,Latitude,Longitude,IsMail
 146,26 Ludlam Crescent,Woburn,Lower Hutt,NC,67890,US,,,True,Home,146_41_237
 147,26 Ludlam Crescent,Woburn,Lower Hutt,NC,67890,US,,,True,Home,147_41_238
 148,26 Ludlam Crescent,Woburn,Lower Hutt,NC,67890,US,,,True,Home,148_41_239
+150,1450 Oak Hollow Dr,,Greenville,SC,29601,US,34.8526,-82.394,True,Home,150_home
+151,1450 Oak Hollow Dr,,Greenville,SC,29601,US,34.8526,-82.394,True,Home,151_home
+150,PO Box 220,,Greenville,SC,29602,US,,,False,Work,150_work
+155,77 Larimer St,Apt 4,Denver,CO,80202,US,,,True,Home,
+155,9 Elm Court,,Lower Hutt,NC,67890,US,,,False,Previous,155_prev

@@ -9,10 +9,22 @@ Imports from FellowshipOne and CSV are currently supported.
 ## What You'll Need To Get Started
 
 - Read the [wiki](https://github.com/KingdomFirst/Bulldozer/wiki) to know how to use each component
-- A local or hosted version of Rock v16.3.1
+- A local or hosted version of Rock v18.4.1
 - A login to the Rock SQL database
 - Your old database in a supported format
 - Bulldozer files ( see [Bulldozer Releases](https://github.com/KingdomFirst/Bulldozer/releases) )
+
+## Configuring Bulldozer.exe.config
+
+Bulldozer runs Rock's own code outside of the website, so a few settings from your Rock site's `web.config` need to be copied into `Bulldozer.exe.config` before importing:
+
+| Setting | What to put there |
+|---|---|
+| `PasswordKey` | The `PasswordKey` value from the Rock site's `web.config` |
+| `DataEncryptionKey` | The `DataEncryptionKey` value from the Rock site's `web.config` |
+| `OrgTimeZone` (optional) | The `OrgTimeZone` value from the Rock site's `web.config`. If it is left out, the time zone of the computer running Bulldozer is used. |
+
+The keys must match the target site. Rock uses them to encode and encrypt imported values such as bank account numbers, and the bank account import fails while they are left as the shipped `N/A` placeholders. Keep a `Bulldozer.exe.config` that holds them as private as the site's own `web.config`.
 
 ## What If I Have A Problem?
 - If you have a problem with the import, please file an issue on Github: [Bulldozer Issues](https://github.com/KingdomFirst/Bulldozer/issues)

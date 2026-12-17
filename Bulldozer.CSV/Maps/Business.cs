@@ -233,7 +233,7 @@ namespace Bulldozer.CSV
                 {
                     errors += string.Format( "{0},{1},\"{2}\"\r\n", DateTime.Now.ToString(), "Business", string.Format( "Unexpected RecordStatus ({0}) encountered for BusinessId \"{1}\". Record Status defaulted to \"Inactive\".", businessCsv.RecordStatus, businessCsv.Id ) );
                 }
-                if ( !businessCsv.IsValidEmailPreference )
+                if ( businessCsv.EmailPreference.IsNotNullOrWhiteSpace() && !businessCsv.IsValidEmailPreference )
                 {
                     errors += string.Format( "{0},{1},\"{2}\"\r\n", DateTime.Now.ToString(), "Business", string.Format( "Unexpected Email Preference ({0}) encountered for BusinessId \"{1}\". Email Preference defaulted to \"{2}\".", businessCsv.EmailPreference, businessCsv.Id, businessCsv.EmailPreferenceEnum.ToString() ) );
                 }
@@ -760,10 +760,15 @@ namespace Bulldozer.CSV
                                                             .Where( g => g.GroupTypeId == knownRelationshipGroupType.Id )
                                                             .Select( a => new
                                                             {
-                                                                OwnerPersonId = a.Members.FirstOrDefault( m => m.GroupRoleId == ownerRoleId ).PersonId,   // Assumption that each person record can only be owner of 1 Known Relationship group.
+                                                                OwnerPersonId = a.Members.Where( m => m.GroupRoleId == ownerRoleId ).Select( m => ( int? ) m.PersonId ).FirstOrDefault(),
                                                                 RelatedPersonIds = a.Members.Where( m => m.GroupRoleId != ownerRoleId ).Select( m => m.PersonId ).ToList()
                                                             } )
-                                                            .ToDictionary( k => k.OwnerPersonId, v => v.RelatedPersonIds );
+                                                            .ToList()
+                                                            // Existing data can have Known Relationship groups with no owner, or a person who owns more than one,
+                                                            // so skip ownerless groups and merge each owner's related people.
+                                                            .Where( a => a.OwnerPersonId.HasValue )
+                                                            .GroupBy( a => a.OwnerPersonId.Value )
+                                                            .ToDictionary( k => k.Key, v => v.SelectMany( a => a.RelatedPersonIds ).Distinct().ToList() );
 
             // Slice data into chunks and process
             var businessContactsRemainingToProcess = businessContactObjsToProcess.Count();

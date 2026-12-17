@@ -23,6 +23,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using static Bulldozer.Utility.CachedTypes;
+using static Bulldozer.Utility.Extensions;
 
 namespace Bulldozer.CSV
 {
@@ -99,19 +100,28 @@ namespace Bulldozer.CSV
                 var sender = ImportedPeopleKeys.GetValueOrNull( string.Format( "{0}^{1}", ImportInstanceFKPrefix, communicationCsv.SenderPersonId ) );
                 var createdByPerson = ImportedPeopleKeys.GetValueOrNull( string.Format( "{0}^{1}", ImportInstanceFKPrefix, communicationCsv.CreatedByPersonId ) );
 
+                // A blank or future send date falls back to 1900-01-01 so the communication reads as already sent and is never picked up for sending.
+                var sentDateTime = communicationCsv.SentDateTime.ToSQLSafeDate();
+                if ( !sentDateTime.HasValue || sentDateTime.Value >= RockDateTime.Now )
+                {
+                    sentDateTime = new DateTime( 1900, 1, 1 );
+                }
+
                 var newCommunication = new Communication
                 {
                     FromName = communicationCsv.FromName,
                     FromEmail = communicationCsv.FromEmail,
                     ReplyToEmail = communicationCsv.ReplyToEmail,
+                    CCEmails = communicationCsv.CCEmails,
                     BCCEmails = communicationCsv.BCCEmails,
+                    IsBulkCommunication = communicationCsv.IsBulkCommunication.GetValueOrDefault(),
                     Subject = communicationCsv.Subject,
                     Message = communicationCsv.EmailMessage,
                     SMSMessage = communicationCsv.SMSMessage,
                     CommunicationType = ( CommunicationType ) ( int ) communicationCsv.CommunicationTypeEnum,
                     SenderPersonAliasId = sender != null ? sender.PersonAliasId : ImportPersonAliasId,
-                    SendDateTime = communicationCsv.SentDateTime.GetValueOrDefault() < RockDateTime.Now ? communicationCsv.SentDateTime.GetValueOrDefault() : new DateTime( 1900, 1, 1 ), 
-                    ReviewedDateTime = communicationCsv.SentDateTime.GetValueOrDefault() < RockDateTime.Now ? communicationCsv.SentDateTime.GetValueOrDefault() : new DateTime( 1900, 1, 1 ), 
+                    SendDateTime = sentDateTime,
+                    ReviewedDateTime = sentDateTime,
                     CreatedByPersonAliasId = createdByPerson != null ? createdByPerson.PersonAliasId : ImportPersonAliasId,
                     ForeignId = communicationCsv.CommunicationId.AsIntegerOrNull(),
                     ForeignKey = $"{this.ImportInstanceFKPrefix}^{communicationCsv.CommunicationId}",

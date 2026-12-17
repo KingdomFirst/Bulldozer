@@ -2,3 +2,5 @@ Id,Name,Description,EntityTypeName,ParentCategoryId,EntityTypeQualifierColumn,En
 15,Church Statistics,,Rock.Model.MetricCategory,,,,
 18,Weekly,,Rock.Model.MetricCategory,15,,,
 20,Special Events,,Rock.Model.MetricCategory,15,,,
+30,Weekend Services,Recurring weekend service times,Rock.Model.Schedule,,,,fa fa-church
+31,Seasonal Services,,Rock.Model.Schedule,30,,,

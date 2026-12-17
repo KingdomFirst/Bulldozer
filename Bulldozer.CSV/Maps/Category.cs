@@ -155,7 +155,7 @@ namespace Bulldozer.CSV
 
                 if ( invalidParentCategoryCsvs.Count > 0 )
                 {
-                    LogException( $"CategoryImport", $"The following {entityType.FriendlyName} type Categories had invalid ParentCategoryId values. Their ParentCategoryId value was not set:\r\n{string.Join( ", ", invalidParentCategoryCsvs )}" );
+                    LogException( $"CategoryImport", $"The following {entityType.FriendlyName} type Categories had invalid ParentCategoryId values. Their ParentCategoryId value was not set:\r\n{string.Join( ", ", invalidParentCategoryCsvs.Select( c => $"{c.Name} (Id {c.Id}, ParentCategoryId {c.ParentCategoryId})" ) )}" );
                 }
             }
 

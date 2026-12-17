@@ -660,8 +660,6 @@ namespace Bulldozer.CSV
             }
             if ( this.GroupAttributeValueCsvList.Count > 0 )
             {
-                // Add any new defined type values first.
-                var csvAttributeValues_Group = this.GroupAttributeValueCsvList.Select( a => new AttributeValueObject { AttributeKey = a.AttributeKey, AttributeValue = a.AttributeValue, EntityTypeId = GroupEntityTypeId, EntityTypeQualifierValue = this.GroupDict.GetValueOrNull( a.GroupId )?.GroupTypeId.ToString() } );
                 completed += ImportGroupAttributeValues();
             }
 
@@ -1556,7 +1554,7 @@ namespace Bulldozer.CSV
                         batchCsv.FinancialTransactions = transactionCsvsByBatch[batchCsv.Id];
                     }
                 }
-                ReportProgress( 0, string.Format( "FinancialBatch records: {0}", FinancialAccountCsvList.Count ) );
+                ReportProgress( 0, string.Format( "FinancialBatch records: {0}", FinancialBatchCsvList.Count ) );
             }
 
             // Businesses

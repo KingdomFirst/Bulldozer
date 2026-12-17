@@ -90,12 +90,17 @@ namespace Bulldozer.CSV
 
             this.ReportProgress( 0, "Check for Person History categories" );
             var categoryNameLookup = new CategoryService( rockContext ).Queryable().Where( c => c.EntityTypeId == historyEntityTypeId && c.ParentCategoryId == personHistoryParentCategory.Id ).Select( c => c.Name.ToLower() ).ToList();
-            var csvCategoriesToCreate = this.PersonHistoryCsvList.Select( h => h.HistoryCategory.ToLower() ).Distinct().Where( c => !categoryNameLookup.Any( n => n == c ) ).ToList();
+            // Match existing categories case-insensitively, but create new ones with the name as written in the csv.
+            var csvCategoriesToCreate = this.PersonHistoryCsvList.Select( h => h.HistoryCategory )
+                .GroupBy( c => c.ToLower() )
+                .Where( g => !categoryNameLookup.Contains( g.Key ) )
+                .Select( g => g.First() )
+                .ToList();
 
             var categoriesToInsert = new List<Category>();
             if ( csvCategoriesToCreate.Any() )
             {
-                this.ReportProgress( 0, $"Creating {csvCategoriesToCreate} new Person History Categories" );
+                this.ReportProgress( 0, $"Creating {csvCategoriesToCreate.Count} new Person History Categories" );
                 foreach ( var category in csvCategoriesToCreate )
                 {
                     var newCategory = new Category
@@ -285,13 +290,14 @@ namespace Bulldozer.CSV
                 switch ( entityTypeId.Key.ToString() )
                 {
                     case Rock.SystemGuid.EntityType.PERSON:
-                        entityId = ImportedPeopleKeys.GetValueOrNull( relatedEntityId )?.PersonId;
+                        entityId = ImportedPeopleKeys.GetValueOrNull( entityIdString )?.PersonId;
                         break;
                     case Rock.SystemGuid.EntityType.GROUP:
                         entityId = this.GroupDict.GetValueOrNull( entityIdString )?.Id;
                         break;
                     case Rock.SystemGuid.EntityType.ATTRIBUTE:
-                        entityId = this.PersonAttributeDict.GetValueOrNull( entityIdString )?.Id;
+                        // PersonAttributeDict is keyed by attribute Key, which is what the person-attribute csv uses as its id.
+                        entityId = this.PersonAttributeDict.GetValueOrNull( relatedEntityId )?.Id;
                         break;
                     case "0FA592F1-728C-4885-BE38-60ED6C0D834F":  // UserLogin
                         entityId = this.UserLoginDict.GetValueOrNull( entityIdString )?.Id;

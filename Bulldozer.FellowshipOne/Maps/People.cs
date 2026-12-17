@@ -694,22 +694,8 @@ namespace Bulldozer.F1
                             knownRelationshipGroup.Members.Add( knownGroupMember );
                             groupService.Add( knownRelationshipGroup );
 
-                            // Add implied relationship group
-                            var impliedGroupMember = new GroupMember
-                            {
-                                PersonId = groupMember.Person.Id,
-                                GroupRoleId = ImpliedRelationshipOwnerRoleId
-                            };
-
-                            var impliedGroup = new Group
-                            {
-                                Name = ImpliedRelationshipGroupType.Name,
-                                GroupTypeId = ImpliedRelationshipGroupType.Id,
-                                IsPublic = true
-                            };
-
-                            impliedGroup.Members.Add( impliedGroupMember );
-                            groupService.Add( impliedGroup );
+                            // No implied relationship (Peer Network) group is created: Rock 17 replaced that
+                            // group type with the Peer Network feature and deletes the legacy groups and type.
 
                             if ( visitorsExist )
                             {

@@ -1,2 +1,5 @@
 UserLoginId,UserLoginPersonId,UserLoginUserName,UserLoginPassword,UserLoginDateCreated,UserLoginAuthenticationType,UserLoginIsConfirmed
 1,25570361,samplechurch\jsmith,,,Rock.Security.Authentication.ActiveDirectory,1
+2,146,smeese,,1/5/2016,Rock.Security.Authentication.Database,0
+3,150,mgarcia,,3/2/2021,Rock.Security.Authentication.Database,0
+4,140,bsmith,,,Rock.Security.Authentication.Database,0

@@ -1,0 +1,11 @@
+GroupMemberId,GroupId,PersonId,Role,IsLeader,GroupMemberStatusHistorical,GroupMemberStatusCurrent,EffectiveDateTime,ExpireDateTime,CurrentRowIndicator,InactiveDateTime,IsArchived,ArchivedDateTime
+111_142,111,142,Member,False,Active,Inactive,05/10/2014,01/01/2016,False,,False,
+111_142,111,142,Member,False,Inactive,Inactive,01/01/2016,12/31/9999,True,01/01/2016,False,
+111_140,111,140,Member,False,Active,Active,05/15/2014,12/31/9999,True,,False,
+113_145,113,145,Member,False,Active,Active,01/05/2016,06/01/2017,False,,False,
+113_145,113,145,Leader,True,Active,Active,06/01/2017,12/31/9999,True,,False,
+120_145,120,145,Member,False,Pending,Inactive,01/15/2013,02/01/2013,False,,False,
+120_145,120,145,Member,False,Active,Inactive,02/01/2013,06/30/2014,False,,False,
+120_145,120,145,Member,False,Inactive,Inactive,06/30/2014,12/31/9999,True,06/30/2014,True,07/01/2014
+120_146,120,146,Leader,True,Active,Active,01/15/2013,12/31/9999,True,,False,
+96_147,96,147,Member,False,Active,Active,03/24/2020,12/31/9999,True,,False,

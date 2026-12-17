@@ -1,3 +1,5 @@
 GroupMemberId,GroupMemberGroupId,GroupMemberPersonId,GroupMemberCreatedDate,GroupMemberRole,GroupMemberActive
 140_147,140,147,,Can check in,Yes
 147_140,147,140,,Allow check in by,Yes
+155_142,155,142,3/1/2019,Neighbor,Yes
+140_145,140,145,5/1/2016,Can check in,No

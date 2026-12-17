@@ -1,8 +1,11 @@
 ﻿HistoryId,HistoryPersonId,HistoryCategory,ChangedByPersonId,Verb,Caption,ChangeType,ValueName,RelatedEntityType,RelatedEntityId,NewValue,OldValue,HistoryDateTime,IsSensitive
-21,25570361,Demographic Changes,1,MODIFY,,Property,Main/Home Address Address,,0,"123 Sesame Street  New York, NY 12345",,2015-02-06 8:14:38,FALSE
-22,25570361,Demographic Changes,1,,,Property,Main/Home Number added: '(123) 456-7890'; ,,0,,,2015-02-06 8:14:38,FALSE
-23,25570361,Demographic Changes,1,,,Property,Email added: stevieboy@mymail.com,,0,,,2015-02-06 8:14:39,FALSE
-24,145,Demographic Changes,1,,,Property,Created Person: Elyse Keaton,,0,,,2015-02-06 8:14:39,FALSE
-26,145,Demographic Changes,1,MODIFY,,Property,Main/Home Address Address,,0,"123 Sesame Street  New York, NY 12345",,2015-02-06 8:14:39,FALSE
-4185,148,Demographic Changes,1,MODIFY,,Property,Envelope Number,,0,4562,6,2015-07-08 16:20:09,FALSE
-4186,148,Demographic Changes,1,MODIFY,,Property,Email Statement,,0,FALSE,TRUE,2015-07-08 16:20:09,FALSE
+21,25570361,Demographic Changes,140,MODIFY,,Property,Main/Home Address Address,,0,"123 Sesame Street  New York, NY 12345",,2015-02-06 8:14:38,FALSE
+22,25570361,Demographic Changes,140,,,Property,Main/Home Number added: '(123) 456-7890'; ,,0,,,2015-02-06 8:14:38,FALSE
+23,25570361,Demographic Changes,140,,,Property,Email added: stevieboy@mymail.com,,0,,,2015-02-06 8:14:39,FALSE
+24,145,Demographic Changes,140,,,Property,Created Person: Elyse Keaton,,0,,,2015-02-06 8:14:39,FALSE
+26,145,Demographic Changes,140,MODIFY,,Property,Main/Home Address Address,,0,"123 Sesame Street  New York, NY 12345",,2015-02-06 8:14:39,FALSE
+4185,148,Demographic Changes,140,MODIFY,,Property,Envelope Number,,0,4562,6,2015-07-08 16:20:09,FALSE
+4186,148,Demographic Changes,140,MODIFY,,Property,Email Statement,,0,FALSE,TRUE,2015-07-08 16:20:09,FALSE
+4187,150,Demographic Changes,140,ADD,,Property,Marital Status,,0,Married,,2021-03-02 10:20:00,FALSE
+4188,146,Group Membership,140,ADDEDTOGROUP,,Record,Group,Group,111,Member,,2021-03-05 09:00:00,FALSE
+4189,155,Imported History,145,MODIFY,,Property,Record Status,,0,Inactive,Active,2021-03-01 08:00:00,TRUE

@@ -1,10 +1,13 @@
-Id,Name,CreatedDate,GroupTypeId,ParentGroupId,IsActive,Order,CampusId,Description,Capacity,IsPublic,MeetingDay,MeetingTime,LocationId
-100,Small Group Tree,2/14/2010,SGCAT_1,,True,0,1,,,,,,
-110,Fairbanks,,SGT_1,100,True,1,1,,,True,,,
-120,Kodiak,,SGT_1,100,False,2,1,,,,,,
-130,Nome,,SGT_1,100,True,3,1,,,True,,,L_1
-111,Ice Cold Weasels,,SGT_1,110,,1,1,,25,False,,,
-112,Slippery Otters,,SGT_1,110,True,2,1,,25,True,Wednesday,18:00:00,
-ATHist_Root,Attendance History,08/01/2023,Attendance_History,,True,0,,,,True,,,
-SGT_1,Church Wide Events,09/09/2009,Imported_Events,ATHist_Root,True,0,1,,,,,,
-COT_1,General Attendance,09/09/2009,Imported_Events,SGT_1,True,0,,,,True,,,
+Id,Name,CreatedDate,GroupTypeId,ParentGroupId,IsActive,Order,CampusId,Description,Capacity,IsPublic,MeetingDay,MeetingTime,LocationId,GroupLocationType
+100,Small Group Tree,2/14/2010,SGCAT_1,,True,0,1,,,,,,,
+110,Fairbanks,,SGT_1,100,True,1,1,,,True,,,,
+120,Kodiak,,SGT_1,100,False,2,1,,,,,,,
+130,Nome,,SGT_1,100,True,3,1,,,True,,,L_1,
+111,Ice Cold Weasels,,SGT_1,110,True,1,1,,25,False,,,,
+112,Slippery Otters,,SGT_1,110,True,2,1,,25,True,Wednesday,18:00:00,,
+ATHist_Root,Attendance History,08/01/2023,Attendance_History,,True,0,,,,True,,,,
+SGT_1,Church Wide Events,09/09/2009,Imported_Events,ATHist_Root,True,0,1,,,,,,,
+COT_1,General Attendance,09/09/2009,Imported_Events,SGT_1,True,0,,,,True,,,,
+113,Northern Lights,1/5/2016,SGT_1,110,True,3,2,Meets in homes on the north side,12,True,Thursday,19:30:00,L_1,Meeting Location
+114,Retired Small Group,3/1/2012,SGT_1,110,False,4,1,Closed when the leaders moved,,False,,,,
+200,Greeters,1/1/2012,SGT_2,,True,0,1,Front door greeting team,,True,,,L_3,Meeting Location

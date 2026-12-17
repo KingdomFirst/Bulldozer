@@ -36,6 +36,14 @@ namespace Bulldozer
     /// </summary>
     public abstract class BulldozerComponent
     {
+        /// <summary>
+        /// Starts the parts of Rock that its web site normally starts (RockApp and Lava), before any component uses Rock.
+        /// </summary>
+        static BulldozerComponent()
+        {
+            Bulldozer.Utility.RockAppInitializer.EnsureInitialized();
+        }
+
         #region Fields
 
         /// <summary>

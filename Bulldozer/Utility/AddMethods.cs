@@ -206,8 +206,190 @@ namespace Bulldozer.Utility
                 new AttendanceOccurrenceService( rockContext ).Add( occurrence );
                 rockContext.SaveChanges( DisableAuditing );
             }
+            else if ( groupId.HasValue )
+            {
+                // Rock's save hook sets this on SaveChanges, but not on BulkInsert.
+                occurrence.RootGroupTypeId = GetRootGroupTypeId( groupId.Value, rockContext );
+            }
 
             return occurrence;
+        }
+
+        /// <summary>
+        /// Gets the root group type identifier for a group, using the same rules as
+        /// Rock's AttendanceOccurrence save hook. Callers that BulkInsert attendance
+        /// occurrences must set <see cref="AttendanceOccurrence.RootGroupTypeId"/>
+        /// themselves because BulkInsert skips save hooks.
+        /// </summary>
+        /// <param name="groupId">The group identifier.</param>
+        /// <param name="rockContext">The rock context.</param>
+        /// <returns>The identifier of the first root group type, or null if none is found.</returns>
+        public static int? GetRootGroupTypeId( int groupId, RockContext rockContext = null )
+        {
+            var groupType = GroupCache.Get( groupId, rockContext )?.GroupType;
+
+            return groupType == null ? null : GetRootGroupTypes( groupType, new List<int>() ).FirstOrDefault()?.Id;
+        }
+
+        /// <summary>
+        /// Gets the root group type identifier for a group type. Use this instead of <see cref="GetRootGroupTypeId(int, RockContext)"/>
+        /// when the group's type is already known: it reads only the in-memory group type cache, with no group lookup.
+        /// </summary>
+        /// <param name="groupTypeId">The group type identifier.</param>
+        /// <returns>The identifier of the first root group type, or null if none is found.</returns>
+        public static int? GetRootGroupTypeIdForGroupType( int groupTypeId )
+        {
+            var groupType = GroupTypeCache.Get( groupTypeId );
+
+            return groupType == null ? null : GetRootGroupTypes( groupType, new List<int>() ).FirstOrDefault()?.Id;
+        }
+
+        /// <summary>
+        /// Sets the Description of nameless locations to their friendly address text, as
+        /// Rock's Location save hook does. Call before BulkInsert, which skips save hooks.
+        /// </summary>
+        /// <param name="locations">The locations about to be inserted.</param>
+        public static void SetNamelessLocationDescriptions( IEnumerable<Location> locations )
+        {
+            // Location.ToString( true ) renders the country's AddressFormat Lava for every address, after building a
+            // reflection dictionary of the whole location. That adds up over a large address import, so formats that
+            // only output address fields are filled in directly, which gives the same text. Anything else uses Rock.
+            var addressFormats = new Dictionary<string, SimpleAddressFormat>( StringComparer.OrdinalIgnoreCase );
+
+            foreach ( var location in locations.Where( l => l.Name.IsNullOrWhiteSpace() ) )
+            {
+                location.Description = GetSimpleFormatDescription( location, addressFormats ) ?? location.ToString( true );
+            }
+        }
+
+        /// <summary>
+        /// A country's AddressFormat when it only outputs address fields, so it can be filled in without Lava.
+        /// </summary>
+        private class SimpleAddressFormat
+        {
+            public string Format { get; set; }
+
+            public string CountryDescription { get; set; }
+        }
+
+        private static readonly Regex AddressFormatFieldRegex = new Regex( @"\{\{\s*(\w+)\s*\}\}", RegexOptions.Compiled );
+
+        private static readonly HashSet<string> AddressFormatFields = new HashSet<string> { "Street1", "Street2", "City", "County", "State", "PostalCode", "Country" };
+
+        /// <summary>
+        /// Gets the text Location.ToString( true ) would return for a nameless location whose country has a simple
+        /// AddressFormat, or null when Rock's own rendering must be used (no address, no format, or a format with Lava
+        /// tags, filters or other fields). Mirrors Location.GetFullStreetAddress.
+        /// </summary>
+        private static string GetSimpleFormatDescription( Location location, Dictionary<string, SimpleAddressFormat> addressFormats )
+        {
+            if ( !location.IsMinimumViableAddress() )
+            {
+                return null;
+            }
+
+            var countryKey = location.Country ?? string.Empty;
+            if ( !addressFormats.TryGetValue( countryKey, out var addressFormat ) )
+            {
+                addressFormat = null;
+                var countryValue = DefinedTypeCache.Get( Rock.SystemGuid.DefinedType.LOCATION_COUNTRIES.AsGuid() )?.GetDefinedValueFromValue( location.Country );
+                var format = countryValue?.GetAttributeValue( "AddressFormat" );
+                if ( format.IsNotNullOrWhiteSpace()
+                    && !AddressFormatFieldRegex.Replace( format, string.Empty ).Contains( "{{" )
+                    && !format.Contains( "{%" )
+                    && AddressFormatFieldRegex.Matches( format ).Cast<Match>().All( m => AddressFormatFields.Contains( m.Groups[1].Value ) ) )
+                {
+                    addressFormat = new SimpleAddressFormat { Format = format, CountryDescription = countryValue.Description };
+                }
+
+                addressFormats.Add( countryKey, addressFormat );
+            }
+
+            if ( addressFormat == null )
+            {
+                return null;
+            }
+
+            var result = AddressFormatFieldRegex.Replace( addressFormat.Format, m =>
+            {
+                switch ( m.Groups[1].Value )
+                {
+                    case "Street1": return location.Street1 ?? string.Empty;
+                    case "Street2": return location.Street2 ?? string.Empty;
+                    case "City": return location.City ?? string.Empty;
+                    case "County": return location.County ?? string.Empty;
+                    case "State": return location.State ?? string.Empty;
+                    case "PostalCode": return location.PostalCode ?? string.Empty;
+                    default: return addressFormat.CountryDescription ?? string.Empty;
+                }
+            } );
+
+            // Remove blank lines, as Rock does.
+            while ( result.Contains( Environment.NewLine + Environment.NewLine ) )
+            {
+                result = result.Replace( Environment.NewLine + Environment.NewLine, Environment.NewLine );
+            }
+
+            while ( result.Contains( "\x0A\x0A" ) )
+            {
+                result = result.Replace( "\x0A\x0A", "\x0A" );
+            }
+
+            // An address that formats to nothing falls back to Rock, which then describes the point or area instead.
+            return string.IsNullOrWhiteSpace( result.Replace( ",", string.Empty ) ) ? null : result;
+        }
+
+        /// <summary>
+        /// Sets the approval status of new notes as Rock's Note save hook does: approved
+        /// unless the note type requires approvals. Call before BulkInsert, which skips save hooks.
+        /// </summary>
+        /// <param name="notes">The notes about to be inserted.</param>
+        public static void SetNewNoteApprovalStatus( IEnumerable<Note> notes )
+        {
+            foreach ( var note in notes )
+            {
+                var requiresApprovals = NoteTypeCache.Get( note.NoteTypeId )?.RequiresApprovals ?? false;
+                note.ApprovalStatus = requiresApprovals ? NoteApprovalStatus.PendingApproval : NoteApprovalStatus.Approved;
+            }
+        }
+
+        /// <summary>
+        /// Mirrors Rock's internal GroupTypeCache.GetRootGroupTypes: a group type is a root
+        /// if it has no parents, is its own only parent, or is a check-in template.
+        /// </summary>
+        private static IEnumerable<GroupTypeCache> GetRootGroupTypes( GroupTypeCache groupType, List<int> recursionCheck )
+        {
+            if ( recursionCheck.Contains( groupType.Id ) )
+            {
+                yield break;
+            }
+
+            recursionCheck.Add( groupType.Id );
+
+            var parentGroupTypes = groupType.ParentGroupTypes;
+
+            if ( parentGroupTypes.Count == 0 )
+            {
+                yield return groupType;
+            }
+
+            if ( parentGroupTypes.Count == 1 && parentGroupTypes[0].Id == groupType.Id )
+            {
+                yield return groupType;
+            }
+
+            if ( groupType.GroupTypePurposeValueId.HasValue && groupType.GroupTypePurposeValueId.Value == GroupTypeCheckinTemplateId )
+            {
+                yield return groupType;
+            }
+
+            foreach ( var parentGroupType in parentGroupTypes )
+            {
+                foreach ( var rootGroupType in GetRootGroupTypes( parentGroupType, recursionCheck ) )
+                {
+                    yield return rootGroupType;
+                }
+            }
         }
 
         /// <summary>
@@ -661,7 +843,7 @@ namespace Bulldozer.Utility
                     ModifiedByPersonAliasId = importPersonAliasId
                 };
 
-                rockContext.Categories.Add( category );
+                new CategoryService( rockContext ).Add( category );
                 rockContext.SaveChanges( DisableAuditing );
             }
 
@@ -2038,7 +2220,8 @@ namespace Bulldozer.Utility
                         ModifiedByPersonAliasId = createdByAliasId,
                         RequestedByPersonAliasId = requestedByAliasId,
                         ForeignKey = foreignKey,
-                        ForeignId = foreignKey.AsType<int?>(),
+                        // The foreign key is "{ImportInstanceFKPrefix}^{id}", so the id is the part after the last '^'.
+                        ForeignId = foreignKey?.Substring( foreignKey.LastIndexOf( '^' ) + 1 ).AsType<int?>(),
                         Answer = answerText
                     };
 

@@ -131,10 +131,14 @@ namespace Bulldozer.CSV
                     {
                         var ParentChannels = new List<ContentChannel>();
                         var parentChannel = contentChannelService.Queryable().FirstOrDefault( p => p.ForeignKey == rowContentChannelParentId );
-                        if ( parentChannel.ForeignKey == rowContentChannelParentId )
+                        if ( parentChannel != null )
                         {
                             ParentChannels.Add( parentChannel );
                             contentChannel.ParentContentChannels = ParentChannels;
+                        }
+                        else
+                        {
+                            LogException( "ContentChannel", $"Parent Content Channel {rowContentChannelParentId} not found for Content Channel {rowContentChannelName}. The channel was imported without a parent." );
                         }
                     }
 
@@ -377,16 +381,12 @@ namespace Bulldozer.CSV
 
                 var rowChannelItemId = rowContentChannelItemId.AsType<int?>();
 
-                ContentChannel contentChannel = null;
-                if ( contentChannelService.Queryable().AsNoTracking().FirstOrDefault( t => t.Name.ToLower() == rowContentChannelName.ToLower() ) != null )
-                {
-                    contentChannel = contentChannelService.Queryable().AsNoTracking().FirstOrDefault( c => c.Name.ToLower() == rowContentChannelName.ToLower() );
-                }
+                var contentChannel = contentChannelService.Queryable().AsNoTracking().FirstOrDefault( c => c.Name.ToLower() == rowContentChannelName.ToLower() );
 
                 //
                 // Verify the Content Channel exists.
                 //
-                if ( contentChannel.Id < 1 )
+                if ( contentChannel == null || contentChannel.Id < 1 )
                 {
                     throw new System.Collections.Generic.KeyNotFoundException( $"Content Channel {rowContentChannelName} not found", null );
                 }

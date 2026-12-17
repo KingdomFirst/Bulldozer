@@ -8,3 +8,17 @@ PersonId,AttributeKey,AttributeValue,AttributeValueId
 142,SpecialNeeds_128,TRUE,142_128
 147,SpecialNeeds_128,FALSE,147_128
 148,SpecialNeeds_128,FALSE,148_128
+25570361,FirstVisit_301,2004-10-17,25570361_301
+140,FirstVisit_301,10/17/2004,140_301
+150,FirstVisit_301,3/2/2021,150_301
+25570361,SpiritualGifts_302,"Teaching,Leadership",25570361_302
+146,SpiritualGifts_302,"Hospitality,Mercy,Teaching",146_302
+140,TShirtSize_303,Medium,140_303
+145,TShirtSize_303,Large,145_303
+151,TShirtSize_303,Small,151_303
+145,BackgroundCheck_304,Pass,145_304
+146,BackgroundCheck_304,Pass,146_304
+25570361,PersonalWebsite_305,https://www.johnsmith.netz,25570361_305
+146,Bio_306,"<p>Sara leads the <strong>hospitality team</strong>.</p>",146_306
+145,Hobbies_307,Fishing^Woodworking^Chess,145_307
+152,Allergy,Shellfish,152_80

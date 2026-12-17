@@ -213,7 +213,7 @@ namespace Bulldozer.CSV
                     State = locationCsv.State.Left( 50 ),
                     Country = locationCsv.Country.Left( 50 ),
                     PostalCode = locationCsv.PostalCode.Left( 50 ),
-                    CreatedDateTime = importedDateTime,
+                    CreatedDateTime = locationCsv.CreatedDate.ToSQLSafeDate() ?? importedDateTime,
                     ModifiedDateTime = importedDateTime,
                     ForeignKey = foreignKey,
                     ForeignId = locationCsv.Id.AsIntegerOrNull(),
@@ -229,7 +229,10 @@ namespace Bulldozer.CSV
 
                 if ( locationCsv.LocationType.IsNotNullOrWhiteSpace() )
                 {
-                    var locationTypeId = locationTypes.Where( v => v.Value.Equals( locationCsv.LocationType ) || v.Id.Equals( locationCsv.LocationType ) || v.Guid.ToString().ToLower().Equals( locationCsv.LocationType.ToLower() ) )
+                    // Match by Value (any case), Id, or Guid.
+                    var locationType = locationCsv.LocationType.Trim();
+                    var locationTypeIdValue = locationType.AsIntegerOrNull();
+                    var locationTypeId = locationTypes.Where( v => v.Value.Equals( locationType, StringComparison.OrdinalIgnoreCase ) || ( locationTypeIdValue.HasValue && v.Id == locationTypeIdValue.Value ) || v.Guid.ToString().Equals( locationType, StringComparison.OrdinalIgnoreCase ) )
                         .Select( v => ( int? ) v.Id ).FirstOrDefault();
                     newLocation.LocationTypeValueId = locationTypeId;
                 }
@@ -238,6 +241,7 @@ namespace Bulldozer.CSV
             }
 
             this.ReportProgress( 0, "Begin processing Location records." );
+            SetNamelessLocationDescriptions( locationsToInsert );
             rockContext.BulkInsert( locationsToInsert );
 
             // Get the Location records for the locations that we imported so that we can populate the ParentLocations

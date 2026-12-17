@@ -36,6 +36,11 @@ namespace Bulldozer.CSV
     partial class CSVComponent
     {
         /// <summary>
+        /// Appended to a group's ForeignKey to form the ForeignKey of the weekly Schedule created from its MeetingDay/MeetingTime.
+        /// </summary>
+        private const string GroupScheduleForeignKeySuffix = "_Schedule";
+
+        /// <summary>
         /// Processes the group type list
         /// </summary>
         private void ImportGroupTypes()
@@ -504,16 +509,21 @@ WHERE gta.GroupTypeId IS NULL" );
 
                 // set weekly schedule for newly created groups
                 DayOfWeek meetingDay;
-                if ( !string.IsNullOrWhiteSpace( groupImport.MeetingDay ) && Enum.TryParse( groupImport.MeetingDay, out meetingDay ) )
+                if ( !string.IsNullOrWhiteSpace( groupImport.MeetingDay ) && Enum.TryParse( groupImport.MeetingDay.Trim(), true, out meetingDay ) )
                 {
-                    TimeSpan.TryParse( groupImport.MeetingTime, out TimeSpan meetingTime );
+                    // Accept "18:30:00" as well as clock times such as "6:30 PM".
+                    if ( !TimeSpan.TryParse( groupImport.MeetingTime, out TimeSpan meetingTime ) && DateTime.TryParse( groupImport.MeetingTime, out DateTime meetingDateTime ) )
+                    {
+                        meetingTime = meetingDateTime.TimeOfDay;
+                    }
                     newGroup.Schedule = new Schedule()
                     {
                         IsActive = newGroup.IsActive,
                         WeeklyDayOfWeek = meetingDay,
                         WeeklyTimeOfDay = meetingTime,
                         ForeignId = groupImport.GroupForeignId,
-                        ForeignKey = groupImport.GroupForeignKey,
+                        // Suffixed so it can't collide with an imported schedule.csv Id, and so BulkInsertGroupSchedules can link it to the group.
+                        ForeignKey = $"{groupImport.GroupForeignKey}{GroupScheduleForeignKeySuffix}",
                         CreatedDateTime = importedDateTime,
                         ModifiedDateTime = importedDateTime
                     };
@@ -682,11 +692,11 @@ UPDATE [Group]
 SET ScheduleId = [Schedule].[Id]
 FROM [Group]
 JOIN [Schedule]
-ON [Group].[ForeignKey] = [Schedule].[ForeignKey]
-AND [Group].[Name] = [Schedule].[Name]
+ON [Schedule].[ForeignKey] = [Group].[ForeignKey] + '{1}'
 AND [Group].[ForeignKey] LIKE '{0}^%'
 AND [Schedule].[ForeignKey] LIKE '{0}^%'
-                ", ImportInstanceFKPrefix ) );
+WHERE [Group].[ScheduleId] IS NULL
+                ", ImportInstanceFKPrefix, GroupScheduleForeignKeySuffix ) );
             }
         }
 
@@ -1076,6 +1086,7 @@ AND [Schedule].[ForeignKey] LIKE '{0}^%'
                     groupLocationLookup.Add( groupLocation.ForeignKey, groupLocation );
                 }
             }
+            Bulldozer.Utility.Extensions.SetNamelessLocationDescriptions( locationsToInsert );
             rockContext.BulkInsert( locationsToInsert );
             return groupAddressImports.Count;
         }
@@ -1269,8 +1280,13 @@ AND [Schedule].[ForeignKey] LIKE '{0}^%'
                 }
                 if ( !groupMemberCsv.IsValidGroupMemberStatus )
                 {
-                    groupMemberErrors += $"{DateTime.Now}, GroupMember, Unexpected GroupMemberStatus ({groupMemberCsv.GroupMemberStatus}) encountered for PersonId \"{groupMemberCsv.PersonId}\" in GroupId \"{groupMemberCsv.GroupId}\". Group Member Status was defaulted to {groupMemberCsv.GroupMemberStatusEnum}.\r\n";
-                    continue;
+                    // A failed parse leaves the enum at its zero value (Inactive), so set the intended default explicitly.
+                    var originalStatus = groupMemberCsv.GroupMemberStatus;
+                    groupMemberCsv.GroupMemberStatusEnum = GroupMemberStatus.Active;
+                    if ( originalStatus.IsNotNullOrWhiteSpace() )
+                    {
+                        groupMemberErrors += $"{DateTime.Now}, GroupMember, Unexpected GroupMemberStatus ({originalStatus}) encountered for PersonId \"{groupMemberCsv.PersonId}\" in GroupId \"{groupMemberCsv.GroupId}\". Group Member Status was defaulted to {GroupMemberStatus.Active}.\r\n";
+                    }
                 }
 
                 TextInfo textInfo = new CultureInfo( "en-US", false ).TextInfo;

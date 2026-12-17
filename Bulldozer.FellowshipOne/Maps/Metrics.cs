@@ -265,7 +265,10 @@ namespace Bulldozer.F1
         /// </summary>
         private void SaveMetrics( List<MetricValue> metricValues )
         {
-            new RockContext().BulkInsert( metricValues );
+            // Saved through EF rather than BulkInsert, which writes only the MetricValue rows and would drop their partitions.
+            var rockContext = new RockContext();
+            new MetricValueService( rockContext ).AddRange( metricValues );
+            rockContext.SaveChanges( DisableAuditing );
         }
     }
 }

@@ -1,2 +1,5 @@
 ﻿IndividualId,FundName,SubFundName,FundGLAccount,SubFundGLAccount,FundIsActive,SubFundIsActive,PledgeFrequencyname,TotalPledge,StartDate,EndDate,PledgeId,PledgeCreatedDate,PledgeModifiedDate
 148,General Fund,Library Books,41000,41250,1,1,One-Time,25.00,01/01/2016,03/31/2016,1,01/01/2016,01/01/2016
+145,General Fund,,41000,,1,,Monthly,1200.00,01/01/2021,12/31/2021,2,12/15/2020,12/15/2020
+150,Building Fund,,42000,,1,,Weekly,520.00,,,3,03/01/2021,03/01/2021
+146,Missions Fund,Mexico Trip,41300,41310,1,1,Quarterly,400.00,01/01/2021,12/31/2021,4,01/01/2021,01/01/2021

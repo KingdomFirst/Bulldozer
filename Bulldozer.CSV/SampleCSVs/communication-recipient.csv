@@ -10,3 +10,6 @@ CommunicationRecipientId,CommunicationId,RecipientPersonId,SentDateTime,Recipien
 9,3,146,8/16/2016,Delivered
 10,4,147,9/5/2016,Delivered
 11,4,148,9/5/2016,Delivered
+12,5,145,3/8/2021,Opened
+13,5,150,3/8/2021,Pending
+14,5,151,3/8/2021,Cancelled

@@ -20,7 +20,10 @@ namespace Bulldozer.Model
         private EmailPreference _emailPreferenceEnum = Rock.Model.EmailPreference.EmailAllowed;
         private bool _isValidEmailPreference = false;
 
-        public readonly int DefaultBirthdateYear;
+        /// <summary>
+        /// A Birthdate with this year means only the month and day are known (the same magic year Rock's Slingshot import uses).
+        /// </summary>
+        public readonly int DefaultBirthdateYear = 9999;
 
         public string Id { get; set; }
 

@@ -1,3 +1,5 @@
 GroupId,Street1,Street2,City,State,PostalCode,Country,Latitude,Longitude,IsMailing,AddressType,AddressId
-111,1101 Cushman Street,,Fairbanks,AK,99701,US,,,True,Other,111_Other
-112,800 Cushman Street,,Fairbanks,AK,99701,US,,,False,Other,112_Other
+111,1101 Cushman Street,,Fairbanks,AK,99701,US,64.8378,-147.7164,True,MeetingLocation,111_Meet
+112,800 Cushman Street,,Fairbanks,AK,99701,US,,,False,Home,112_Home
+120,PO Box 15,,Kodiak,AK,99615,US,,,True,Work,120_Work
+113,410 Aurora Ave,,Fairbanks,AK,99709,US,,,False,GeographicArea,113_Area

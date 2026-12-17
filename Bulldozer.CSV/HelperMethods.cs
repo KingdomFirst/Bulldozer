@@ -237,11 +237,11 @@ namespace Bulldozer.CSV
             //
             if ( int.TryParse( groupType, out typeId ) )
             {
-                groupTypeId = GroupTypeCache.Get( typeId, lookupContext ).Id;
+                groupTypeId = GroupTypeCache.Get( typeId, lookupContext )?.Id;
             }
             else if ( Guid.TryParse( groupType, out Guid groupTypeGuid ) )
             {
-                groupTypeId = GroupTypeCache.Get( groupTypeGuid, lookupContext ).Id;
+                groupTypeId = GroupTypeCache.Get( groupTypeGuid, lookupContext )?.Id;
             }
             else
             {

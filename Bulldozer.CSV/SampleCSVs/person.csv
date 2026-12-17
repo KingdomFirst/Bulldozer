@@ -1,9 +1,14 @@
-Id,FamilyId,FamilyName,FamilyImageUrl,FamilyRole,FirstName,NickName,LastName,MiddleName,Salutation,Suffix,Email,IsEmailActive,Gender,MaritalStatus,Birthdate,AnniversaryDate,RecordStatus,InactiveReason,ConnectionStatus,EmailPreference,CreatedDateTime,ModifiedDateTime,PersonPhotoUrl,CampusId,CampusName,Note,GraduationYear,GiveIndividually,IsDeceased,PreviousPersonIds
-25570361,96811879691115097A,Smith Family,,Adult,John,Jay,Smith,Adam,Mr.,,jsmitha@email.netz,TRUE,Male,Married,,,Active,,Member,EmailAllowed,10/29/2004,10/29/2004,,1,MAIN,,,FALSE,FALSE,"201,531,814,498"
-140,96811879691115097A,Smith Family,,Adult,Barbara,,Smith,,,,,,Female,Married,,,Active,,Member,,10/29/2004,10/29/2004,,1,MAIN,general note,,FALSE,FALSE,
-142,96811879691115097A,Smith Family,,Child,Caleb,,Smith,,,,,,Male,,4/1/2012,,Active,,Attendee,,,,,1,MAIN,,2030,FALSE,FALSE,
-145,968111412207101120A,Meese Family,,Adult,Allen,,Meese,,Mr.,,,,Male,Married,1/5/1983,,Active,,Attendee,,,,,2,SECOND,,,FALSE,FALSE,
-146,968111412207101120A,Meese Family,,Adult,Sara,,Meese,,Mrs.,,smeese@email.netz,TRUE,Female,Married,6/9/1985,,Active,,Attendee,NoMassEmails,,,,2,SECOND,,,FALSE,FALSE,
-147,968111412207101120A,Meese Family,,Child,Oliver,,Meese,,,,,,Male,,5/1/2011,,Active,,,,,,,2,SECOND,,,FALSE,FALSE,"5,981,853"
-148,968111412207101120A,Meese Family,,Child,Debra,,Meese,,,,,,Female,,1/1/2009,,Active,,,,,,,2,SECOND,,,TRUE,FALSE,
-182,968111412207101126A,Dundee Family,,Adult,Michael,Mick,Dundee,,Mr.,,,,Male,,,,Inactive,Deceased,,,,,,,,,,,TRUE,
+Id,FamilyId,FamilyName,FamilyImageUrl,FamilyRole,FirstName,NickName,LastName,MiddleName,Salutation,Suffix,Email,IsEmailActive,Gender,MaritalStatus,Birthdate,AnniversaryDate,RecordStatus,InactiveReason,ConnectionStatus,EmailPreference,CreatedDateTime,ModifiedDateTime,PersonPhotoUrl,CampusId,CampusName,Note,GraduationYear,GiveIndividually,IsDeceased,PreviousPersonIds,Grade,InactiveReasonNote
+25570361,96811879691115097A,Smith Family,,Adult,John,Jay,Smith,Adam,Mr.,,jsmitha@email.netz,TRUE,Male,Married,,,Active,,Member,EmailAllowed,10/29/2004,10/29/2004,,1,MAIN,,,FALSE,FALSE,"201,531,814,498",,
+140,96811879691115097A,Smith Family,,Adult,Barbara,,Smith,,,,,,Female,Married,,,Active,,Member,,10/29/2004,10/29/2004,,1,MAIN,general note,,FALSE,FALSE,,,
+142,96811879691115097A,Smith Family,,Child,Caleb,,Smith,,,,,,Male,,4/1/2012,,Active,,Attendee,,,,,1,MAIN,,2030,FALSE,FALSE,,,
+145,968111412207101120A,Meese Family,,Adult,Allen,,Meese,,Mr.,,,,Male,Married,1/5/1983,,Active,,Attendee,,,,,2,SECOND,,,FALSE,FALSE,,,
+146,968111412207101120A,Meese Family,,Adult,Sara,,Meese,,Mrs.,,smeese@email.netz,TRUE,Female,Married,6/9/1985,,Active,,Attendee,NoMassEmails,,,,2,SECOND,,,FALSE,FALSE,,,
+147,968111412207101120A,Meese Family,,Child,Oliver,,Meese,,,,,,Male,,5/1/2011,,Active,,,,,,,2,SECOND,,,FALSE,FALSE,"5,981,853",,
+148,968111412207101120A,Meese Family,,Child,Debra,,Meese,,,,,,Female,,1/1/2009,,Active,,,,,,,2,SECOND,,,TRUE,FALSE,,,
+182,968111412207101126A,Dundee Family,,Adult,Michael,Mick,Dundee,,Mr.,,,,Male,,,,Inactive,Deceased,,,,,,,,,,,TRUE,,,
+150,500,,,Adult,Marco,,Garcia,Luis,Mr.,Jr.,mgarcia@email.netz,TRUE,Male,Married,3/14/1979,6/20/2005,Pending,,Prospect,DoNotEmail,3/2/2021,3/2/2021,,,MAIN,First visit at Easter,,FALSE,FALSE,,,
+151,500,,,Adult,Elena,,Garcia,,Mrs.,,egarcia@email.netz,FALSE,Female,Married,8/2/1981,6/20/2005,Active,,Former Member,EmailAllowed,3/2/2021,3/2/2021,,,MAIN,,,FALSE,FALSE,,,
+152,500,,,Child,Sofia,,Garcia,,,,,,Female,,9/1/2014,,Active,,Visitor,,3/2/2021,3/2/2021,,,MAIN,,,FALSE,FALSE,,1st Grade,
+153,500,,,Child,Mateo,,Garcia,,,,,,Unknown,,10/12/2015,,Active,,Visitor,,3/2/2021,3/2/2021,,,MAIN,,,FALSE,FALSE,,K,
+155,501,Rivera Household,,Adult,Pat,,Rivera,,,,privera@email.netz,TRUE,,Separated,2/29/1976,,Inactive,Moved Away,Member,EmailAllowed,5/1/2012,3/1/2021,,,SECOND,,,FALSE,FALSE,,,Relocated to Denver for work

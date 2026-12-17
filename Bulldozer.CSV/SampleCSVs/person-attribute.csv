@@ -1,3 +1,10 @@
 Key,Name,FieldType,Category,DefinedTypeId,DefinedTypeAllowMultiple
 SpecialNeeds_128,Special Needs,Rock.Field.Types.BooleanFieldType,Childhood Information,,
 Allergy,Allergy,Rock.Field.Types.TextFieldType,Childhood Information,,
+FirstVisit_301,First Visit,Rock.Field.Types.DateFieldType,Membership,,
+SpiritualGifts_302,Spiritual Gifts,Rock.Field.Types.DefinedValueFieldType,Membership,302,True
+TShirtSize_303,T-Shirt Size,Rock.Field.Types.DefinedValueFieldType,Membership,303,False
+BackgroundCheck_304,Background Check Result,Rock.Field.Types.SelectSingleFieldType,Safety,,
+PersonalWebsite_305,Personal Website,Rock.Field.Types.UrlLinkFieldType,,,
+Bio_306,Biography,Rock.Field.Types.HtmlFieldType,,,
+Hobbies_307,Hobbies,Rock.Field.Types.ValueListFieldType,,,

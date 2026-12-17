@@ -82,7 +82,6 @@ namespace Bulldozer.Utility
         public static int CheckinGroupTypeId = GroupTypeCache.Get( "6E7AD783-7614-4721-ABC1-35842113EF59".AsGuid() ).Id;    // Check In group type
 
         public static GroupTypeCache KnownRelationshipGroupType = GroupTypeCache.Get( Rock.SystemGuid.GroupType.GROUPTYPE_KNOWN_RELATIONSHIPS );
-        public static GroupTypeCache ImpliedRelationshipGroupType = GroupTypeCache.Get( Rock.SystemGuid.GroupType.GROUPTYPE_PEER_NETWORK );
         public static GroupTypeCache ServingTeamGroupType = GroupTypeCache.Get( Rock.SystemGuid.GroupType.GROUPTYPE_SERVING_TEAM.AsGuid() );
 
         // Group Location Types
@@ -148,7 +147,6 @@ namespace Bulldozer.Utility
         public static int CanCheckInKnownRelationshipId = groupTypeRoleService.Get( Rock.SystemGuid.GroupRole.GROUPROLE_KNOWN_RELATIONSHIPS_CAN_CHECK_IN.AsGuid() ).Id;
         public static int AllowCheckInByKnownRelationshipId = groupTypeRoleService.Get( Rock.SystemGuid.GroupRole.GROUPROLE_KNOWN_RELATIONSHIPS_ALLOW_CHECK_IN_BY.AsGuid() ).Id;
         public static int KnownRelationshipOwnerRoleId = groupTypeRoleService.Get( Rock.SystemGuid.GroupRole.GROUPROLE_KNOWN_RELATIONSHIPS_OWNER.AsGuid() ).Id;
-        public static int ImpliedRelationshipOwnerRoleId = groupTypeRoleService.Get( Rock.SystemGuid.GroupRole.GROUPROLE_PEER_NETWORK_OWNER.AsGuid() ).Id;
         public static Guid KnownRelationshipOwnerRoleGuid = groupTypeRoleService.Get( Rock.SystemGuid.GroupRole.GROUPROLE_KNOWN_RELATIONSHIPS_OWNER.AsGuid() ).Guid;
 
         // Category Types

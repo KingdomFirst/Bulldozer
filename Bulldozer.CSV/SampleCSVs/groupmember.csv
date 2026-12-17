@@ -5,10 +5,16 @@ GroupMemberId,GroupId,PersonId,CreatedDate,Role,GroupMemberStatus,Note,DateTimeA
 111_145,111,145,,,Active,,
 112_148,112,148,,Leader,Active,,
 112_147,112,147,1/1/2015,Member,Active,,1/12/2015
-112_146,112,146,,,Pending,
-112_145,112,145,12/31/2015,Member,Active,
-112_25570361,112,25570361,,Member,Active,
-96_25570361,96,25570361,,Member,Active,
-96_140,96,140,,Member,Active,
-97_145,97,145,,Member,Active,
-97_146,97,146,,Member,Active,
+112_146,112,146,,,Pending,,
+112_145,112,145,12/31/2015,Member,Active,,
+112_25570361,112,25570361,,Member,Active,,
+96_25570361,96,25570361,,Member,Active,,
+96_140,96,140,,Member,Active,,
+97_145,97,145,,Member,Active,,
+97_146,97,146,,Member,Active,,
+113_145,113,145,1/5/2016,Leader,Active,Started the group,1/5/2016
+113_146,113,146,1/5/2016,member,Active,,
+,113,150,3/2/2021,Member,Active,,3/2/2021
+114_182,114,182,3/1/2012,Member,Inactive,,
+200_151,200,151,3/5/2021,Team Leader,Active,,3/5/2021
+200_150,200,150,3/5/2021,Member,Pending,,
