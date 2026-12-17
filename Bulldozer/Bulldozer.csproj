@@ -200,6 +200,136 @@
     <Reference Include="RabbitMQ.Client, Version=6.0.0.0, Culture=neutral, PublicKeyToken=89e7d7c5feba84ce, processorArchitecture=MSIL">
       <HintPath>..\packages\RabbitMQ.Client.6.8.1\lib\net462\RabbitMQ.Client.dll</HintPath>
     </Reference>
+    <Reference Include="Microsoft.Extensions.Configuration">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Configuration.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Configuration.Abstractions">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Configuration.Abstractions.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Configuration.Binder">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Configuration.Binder.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Logging">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Logging.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Logging.Configuration">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Logging.Configuration.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Logging.Debug">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Logging.Debug.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Options">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Options.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Options.ConfigurationExtensions">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Options.ConfigurationExtensions.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.DependencyInjection">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.DependencyInjection.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.DependencyInjection.Abstractions">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.DependencyInjection.Abstractions.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Rock.Lava">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Rock.Lava.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Rock.Lava.Fluid">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Rock.Lava.Fluid.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Rock.Lava.Shared">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Rock.Lava.Shared.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="stream-chat-net">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\stream-chat-net.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Fluid">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Fluid.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.FileProviders.Abstractions">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.FileProviders.Abstractions.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Logging.Abstractions">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Logging.Abstractions.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Extensions.Primitives">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Extensions.Primitives.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Parlot">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Parlot.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="TimeZoneConverter">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\TimeZoneConverter.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Azure.AI.DocumentIntelligence">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Azure.AI.DocumentIntelligence.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Owin">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Owin.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Microsoft.Owin.Cors">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Microsoft.Owin.Cors.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="Owin">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\Owin.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Linq.Dynamic.Core">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\System.Linq.Dynamic.Core.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Web.Cors">
+      <SpecificVersion>False</SpecificVersion>
+      <HintPath>..\packages\Rock\System.Web.Cors.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
     <Reference Include="Rock">
       <SpecificVersion>False</SpecificVersion>
       <HintPath>..\packages\Rock\Rock.dll</HintPath>
@@ -408,6 +538,7 @@
     </Compile>
     <Compile Include="Controls\DataNode.cs" />
     <Compile Include="Utility\Extensions.cs" />
+    <Compile Include="Utility\RockAppInitializer.cs" />
     <Compile Include="Views\SelectPage.xaml.cs">
       <DependentUpon>SelectPage.xaml</DependentUpon>
     </Compile>
